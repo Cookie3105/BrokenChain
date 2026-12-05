@@ -1,0 +1,92 @@
+:root {
+  --sfondo: #0f1419;
+  --pannello: #18202a;
+  --bordo: #2c3846;
+  --testo: #e6edf3;
+  --tenue: #93a1b0;
+  --red: #e5484d;
+  --blu: #3e8ef7;
+  --ok: #3fb950;
+  --avviso: #d29922;
+  --raggio: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sfondo); color: var(--testo); line-height: 1.5; }
+a { color: var(--blu); }
+
+.testata { display: flex; gap: 16px; align-items: baseline; padding: 14px 24px; border-bottom: 1px solid var(--bordo); flex-wrap: wrap; }
+.marchio { font-weight: 700; font-size: 1.2rem; color: var(--testo); text-decoration: none; }
+.sottotitolo { color: var(--tenue); }
+.stato-rete { margin-left: auto; color: var(--tenue); font-size: 0.9rem; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.piede { text-align: center; color: var(--tenue); font-size: 0.85rem; padding: 24px; }
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 12px; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 12px; }
+
+.pannello { background: var(--pannello); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 20px; margin-bottom: 16px; }
+.griglia { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.colonne { display: grid; gap: 16px; grid-template-columns: 2fr 1fr; }
+@media (max-width: 800px) { .colonne { grid-template-columns: 1fr; } }
+
+button, select, input {
+  font: inherit; color: var(--testo); background: #222d3a; border: 1px solid var(--bordo);
+  border-radius: 8px; padding: 10px 14px;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--tenue); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primario { background: var(--blu); border-color: var(--blu); color: #fff; font-weight: 600; }
+button.red { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+input.codice { text-transform: uppercase; letter-spacing: 0.2em; width: 13ch; }
+.riga { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.tenue { color: var(--tenue); }
+.errore { color: var(--red); }
+.codice-grande { font-size: 2.4rem; font-weight: 700; letter-spacing: 0.25em; }
+
+.scelta { text-align: left; display: block; width: 100%; height: 100%; }
+.scelta strong { display: block; margin-bottom: 4px; }
+.scelta.selezionata { border-color: var(--blu); box-shadow: 0 0 0 1px var(--blu) inset; }
+.scelta.selezionata[data-v="red"], .ruolo-red .scelta.selezionata { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
+
+.catena { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0 4px; }
+.anello { border: 1px solid var(--bordo); border-radius: 8px; padding: 8px 6px; text-align: center; font-size: 0.8rem; min-height: 64px; position: relative; }
+.anello .num { display: block; font-weight: 700; font-size: 1rem; }
+.anello.fatto { background: rgba(229, 72, 77, 0.18); border-color: var(--red); }
+.anello.corrente { border-color: var(--red); border-width: 2px; }
+.anello.protetto { background: rgba(62, 142, 247, 0.16); border-color: var(--blu); }
+.anello .segni { display: block; font-size: 0.75rem; color: var(--tenue); }
+@media (max-width: 640px) { .anello { font-size: 0.65rem; padding: 6px 2px; } }
+
+.rumore { letter-spacing: 2px; color: var(--avviso); }
+.elenco { list-style: none; padding: 0; margin: 0; }
+.elenco li { padding: 8px 0; border-bottom: 1px solid var(--bordo); }
+.elenco li:last-child { border-bottom: 0; }
+.etichetta { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--bordo); margin-right: 6px; }
+.etichetta.confermata { border-color: var(--red); color: var(--red); }
+.etichetta.vaga { border-color: var(--avviso); color: var(--avviso); }
+.etichetta.gestita { border-color: var(--ok); color: var(--ok); }
+
+.esiti { border-left: 3px solid var(--avviso); padding-left: 12px; }
+.vincitore-red { color: var(--red); }
+.vincitore-blu { color: var(--blu); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { border: 1px solid var(--bordo); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: #222d3a; }
+.tabella-scorre { overflow-x: auto; }
+
+.schermo-passaggio { text-align: center; padding: 60px 20px; }
+
+@media print {
+  .testata, .piede, button, .no-stampa { display: none !important; }
+  body { background: #fff; color: #000; }
+  .pannello { border: 0; background: #fff; }
+  th { background: #eee; }
+  th, td { border-color: #999; }
+}
