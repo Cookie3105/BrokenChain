@@ -11,7 +11,7 @@ const statoRete = document.getElementById("stato-rete");
 const g = {
   dati: null,
   locale: false,      // il server Python è raggiungibile
-  modo: null,         // "online" | "locale" | "unpc"
+  modo: null,         // "ia" | "online" | "locale" | "unpc"
   ruolo: null,        // ruolo di questo PC (in modalità unpc cambia a ogni passaggio)
   host: false,
   arbitro: null,
@@ -25,12 +25,32 @@ const g = {
   livello: "intermedio",
   schermata: "menu",
   memoriaIA: {},
+  infoRete: "",
 };
 
 const ALTRO = { red: "blu", blu: "red" };
 const NOME_RUOLO = { red: "Red Team", blu: "Blue Team" };
+const SIGLA_RUOLO = { red: "RED_TEAM", blu: "BLUE_TEAM" };
+const NOME_MODO = { ia: "Single player", online: "Online", locale: "Rete locale", unpc: "Stesso PC" };
+const LIVELLO_NUM = { facile: 1, intermedio: 2, difficile: 3, impossibile: 4 };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const due = (n) => String(n).padStart(2, "0");
+const segmenti = (pieni, totale, classe = "") =>
+  `<span class="segmenti ${classe}" aria-hidden="true">${Array.from({ length: totale }, (_, i) => `<i class="${i < pieni ? "on" : ""}"></i>`).join("")}</span>`;
+const sezione = (num, titolo, destra = "") =>
+  `<div class="sez"><span class="sez-num">/${num}</span><span>${titolo}</span><span class="sez-riga"></span>${destra}</div>`;
+
+// ---------- Orologio della barra ----------
+
+function orologio() {
+  const ora = new Date();
+  document.getElementById("orologio").textContent = ora.toLocaleTimeString("it-IT", { hour12: false });
+  const min = -ora.getTimezoneOffset();
+  document.getElementById("fuso").textContent = `UTC${min >= 0 ? "+" : "-"}${Math.abs(min / 60)}`;
+}
+orologio();
+setInterval(orologio, 1000);
 
 // ---------- Avvio ----------
 
@@ -42,118 +62,231 @@ async function avvio() {
     ]);
     g.dati = { killchain, regole };
   } catch {
-    app.innerHTML = `<div class="pannello"><h2>Impossibile caricare i dati del gioco</h2>
-      <p>Se hai aperto il file direttamente dal disco, avvia il server locale (<code>python host-server/server.py</code>) e apri l'indirizzo che stampa.</p></div>`;
+    app.innerHTML = `<div class="hud"><h2 class="display" style="font-size:48px">Dati non caricati</h2>
+      <p class="tenue" style="margin-top:16px">Se hai aperto il file direttamente dal disco, avvia il server locale (<code>python host-server/server.py</code>) e apri l'indirizzo che stampa.</p></div>`;
     return;
   }
   g.locale = await serverLocaleDisponibile();
   menu();
 }
 
-// ---------- Menu e collegamento ----------
+// ---------- Barra di stato e temi ----------
+
+function imposta(tema) {
+  document.body.dataset.tema = tema;
+  aggiornaStato();
+}
+
+function aggiornaStato(extra = "") {
+  if (!g.modo) { statoRete.innerHTML = ""; return; }
+  const parti = [`<strong>${esc(NOME_MODO[g.modo])}</strong>`];
+  if (g.modo === "ia") parti.push(`IA ${esc(LIVELLI.find((l) => l.id === g.livello).nome)}`);
+  if (g.infoRete) parti.push(esc(g.infoRete));
+  if (extra) parti.push(esc(extra));
+  statoRete.innerHTML = parti.join(" <span class=\"acc\">/</span> ");
+}
 
 function reteInfo(testo) {
-  const el = document.getElementById("rete-info");
-  if (el) el.textContent = `${g.modo === "online" ? "Online" : "Rete locale"} · ${testo}`;
+  g.infoRete = testo;
+  aggiornaStato();
 }
 
-function imposta(tema, etichetta = "") {
-  document.body.dataset.tema = tema;
-  statoRete.innerHTML = etichetta;
-}
+// ---------- Menu iniziale ----------
 
-function sceltaRuoloHtml(titolo) {
+function visualeCatena() {
   return `
-    <h3>${titolo}</h3>
-    <div class="griglia">
-      <button class="scelta ${g.sceltaRuolo === "red" ? "selezionata" : ""}" data-az="ruolo" data-v="red"><strong class="vincitore-red">Red Team</strong>Attacca: percorre la Kill Chain fino alla missione segreta.</button>
-      <button class="scelta ${g.sceltaRuolo === "blu" ? "selezionata" : ""}" data-az="ruolo" data-v="blu"><strong class="vincitore-blu">Blue Team</strong>Difende con tre unità: SOC, CSIRT e Support Unit.</button>
-    </div>`;
+  <div class="hud visuale" aria-hidden="true">
+    <svg viewBox="0 0 560 440" preserveAspectRatio="xMidYMid meet" font-family="JetBrains Mono, monospace">
+      <defs>
+        <pattern id="punti" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#3a4228"/></pattern>
+      </defs>
+      <rect width="560" height="440" fill="url(#punti)"/>
+      <text x="24" y="36" font-size="12" fill="#eef1e4">&gt;RENDERING_CHAIN...</text>
+      <text x="24" y="54" font-size="12" fill="#d4ff3a">87%</text>
+      <g stroke="#d4ff3a" stroke-width="2" fill="none">
+        <path d="M150 128 L252 196"/>
+        <path d="M352 244 L392 270" />
+        <path d="M418 288 L438 302" stroke-dasharray="4 6"/>
+      </g>
+      <g fill="#d4ff3a">
+        <rect x="392" y="262" width="14" height="14"/><rect x="408" y="278" width="10" height="10"/>
+        <rect x="378" y="284" width="8" height="8"/><rect x="420" y="258" width="8" height="8" opacity=".6"/>
+        <rect x="400" y="300" width="6" height="6" opacity=".6"/>
+      </g>
+      <g>
+        <rect x="40" y="84" width="150" height="76" fill="#0e100b" stroke="#eef1e4"/>
+        <text x="52" y="104" font-size="10" fill="#868c76" letter-spacing="1.5">NODE_01</text>
+        <text x="52" y="128" font-size="18" font-weight="700" fill="#eef1e4">FIN-EDU</text>
+        <text x="52" y="148" font-size="10" fill="#868c76">E-LEARNING · IT</text>
+      </g>
+      <g>
+        <rect x="230" y="194" width="150" height="76" fill="#0e100b" stroke="#eef1e4"/>
+        <text x="242" y="214" font-size="10" fill="#868c76" letter-spacing="1.5">NODE_02</text>
+        <text x="242" y="238" font-size="18" font-weight="700" fill="#eef1e4">GESTIOPRO</text>
+        <text x="242" y="258" font-size="10" fill="#868c76">ERP · FORNITORE</text>
+      </g>
+      <g>
+        <rect x="380" y="304" width="150" height="76" fill="#0e100b" stroke="#ff4b3a" stroke-width="2"/>
+        <text x="392" y="324" font-size="10" fill="#ff4b3a" letter-spacing="1.5">NODE_03 · TARGET</text>
+        <text x="392" y="348" font-size="18" font-weight="700" fill="#eef1e4">PETRONOVA</text>
+        <text x="392" y="368" font-size="10" fill="#868c76">IMPIANTO · OT/ICS</text>
+      </g>
+      <g stroke="#d4ff3a" stroke-width="1.5">
+        <path d="M494 40 h16 M502 32 v16"/><path d="M60 380 h16 M68 372 v16"/><path d="M300 60 h12 M306 54 v12"/>
+      </g>
+      <text x="536" y="420" font-size="12" fill="#eef1e4" text-anchor="end">//SCN_01</text>
+    </svg>
+    <div class="coordinate nota" style="right:24px;top:24px">FASI_07<br>TURNI_16<br>MISSIONI_04</div>
+    <div class="codice-barre"></div>
+  </div>`;
 }
 
-// Schermata iniziale: si sceglie tra giocare da soli o con un'altra persona.
 function menu() {
   g.modo = null;
   g.arbitro = null;
+  g.infoRete = "";
   g.schermata = "menu";
   imposta("menu");
+  const { regole, killchain } = g.dati;
   app.innerHTML = `
-    <div class="intro">
-      <h1>Operazione Catena Spezzata</h1>
-      <p class="tenue">Un attacco alla supply chain, fase per fase lungo la Cyber Kill Chain. Chi riesce a spezzare l'altro?</p>
-    </div>
-    <div class="griglia grandi">
-      <button class="modalita modalita-solo" data-az="vai-solo">
-        <span class="badge badge-solo">Single player</span>
-        <strong>Allenati contro il computer</strong>
-        Scegli il tuo ruolo e una difficoltà da Facile a Impossibile.
-      </button>
-      <button class="modalita modalita-multi" data-az="vai-multi">
-        <span class="badge badge-multi">Multiplayer</span>
-        <strong>Sfida un'altra persona</strong>
-        Online da due PC, in rete locale o a turno sullo stesso schermo.
-      </button>
-    </div>
-    ${g.errore ? `<p class="errore">${esc(g.errore)}</p>` : ""}`;
+    <section class="blocco eroe">
+      <div>
+        <p class="etichetta">&gt; Simulazione Red Team vs Blue Team</p>
+        <h1 class="display" style="margin-top:16px">Catena<br>Spezzata</h1>
+        <p class="eroe-sotto">Non si attacca un'azienda.<br>Si attacca una catena.</p>
+        <p class="eroe-testo">Un attacco alla supply chain che passa da una scuola, al suo fornitore, fino a un impianto industriale. Percorri la Cyber Kill Chain come attaccante, oppure spezzala come difensore.</p>
+        <div class="azioni">
+          <button class="btn btn-grande" data-az="vai-solo">Gioca ora</button>
+          <a class="btn btn-piano" href="../gioco/">Leggi le regole</a>
+        </div>
+      </div>
+      ${visualeCatena()}
+    </section>
+
+    <section class="blocco">
+      ${sezione("02", "Scegli la modalità")}
+      <div class="griglia-2">
+        <button class="hud modalita" data-az="vai-solo">
+          <span class="tag tag-pieno">Mode://Solo</span>
+          <span class="display">Contro<br>la macchina</span>
+          <span class="scheda-testo">Ti alleni da solo: scegli il ruolo e un avversario controllato dal computer.</span>
+          <span class="specifiche">
+            <div><span>Giocatori</span><i></i><span>1</span></div>
+            <div><span>Avversario</span><i></i><span>IA · 4 livelli</span></div>
+            <div><span>Connessione</span><i></i><span>Nessuna</span></div>
+          </span>
+          <span class="btn">Single player</span>
+        </button>
+        <button class="hud modalita multi" data-az="vai-multi">
+          <span class="tag tag-pieno">Mode://Link</span>
+          <span class="display">Uno<br>contro uno</span>
+          <span class="scheda-testo">Sfidi un'altra persona: da due PC online o in rete locale, oppure a turno sullo stesso schermo.</span>
+          <span class="specifiche">
+            <div><span>Giocatori</span><i></i><span>2</span></div>
+            <div><span>Collegamento</span><i></i><span>WebRTC · LAN · stesso PC</span></div>
+            <div><span>Arbitro</span><i></i><span>Browser dell'host</span></div>
+          </span>
+          <span class="btn">Multiplayer</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="blocco">
+      ${sezione("03", "Parametri della simulazione")}
+      <div class="griglia-4">
+        <div class="hud stat"><strong>${due(killchain.fasi.length)}</strong><span class="etichetta">Fasi della Kill Chain</span></div>
+        <div class="hud stat"><strong>${due(regole.missioni.length)}</strong><span class="etichetta">Missioni del Red</span></div>
+        <div class="hud stat"><strong>${due(regole.turni_massimi)}</strong><span class="etichetta">Turni per spezzare la catena</span></div>
+        <div class="hud stat"><strong>03</strong><span class="etichetta">Unità Blue: SOC · CSIRT · Support</span></div>
+      </div>
+    </section>
+    ${g.errore ? `<p class="errore blocco">${esc(g.errore)}</p>` : ""}`;
 }
 
-const SIMBOLI_LIVELLO = { facile: "●○○○", intermedio: "●●○○", difficile: "●●●○", impossibile: "●●●●" };
+function sceltaRuoloHtml() {
+  const scheda = (r, tag, titolo, testo) => `
+    <button class="scheda" data-az="ruolo" data-v="${r}" aria-pressed="${g.sceltaRuolo === r}">
+      <span class="tag ${r === "red" ? "c-red" : "c-blu"}">${tag}</span>
+      <span class="scheda-titolo ${r === "red" ? "c-red" : "c-blu"}">${titolo}</span>
+      <span class="scheda-testo">${testo}</span>
+    </button>`;
+  return `<div class="griglia-2">
+    ${scheda("red", "Attaccante", "Red Team", "Percorri le 7 fasi della Kill Chain senza farti notare e completa la missione segreta.")}
+    ${scheda("blu", "Difensore", "Blue Team", "Coordina SOC, CSIRT e Support Unit: vedi solo le allerte e devi dedurre dove si trova il Red.")}
+  </div>`;
+}
 
 function menuSolo() {
   g.schermata = "solo";
-  imposta("solo", `<span class="badge badge-solo">Single player</span>`);
-  const livelli = LIVELLI.map((l) => `
-    <button class="scelta livello livello-${l.id} ${g.livello === l.id ? "selezionata" : ""}" data-az="livello" data-v="${l.id}">
-      <span class="pallini">${SIMBOLI_LIVELLO[l.id]}</span>
-      <strong>${esc(l.nome)}</strong>${esc(l.descrizione)}
+  imposta("solo");
+  const livello = LIVELLI.find((l) => l.id === g.livello);
+  const schede = LIVELLI.map((l) => `
+    <button class="scheda" data-az="livello" data-v="${l.id}" aria-pressed="${g.livello === l.id}">
+      <span class="etichetta">Threat_lvl ${due(LIVELLO_NUM[l.id])}</span>
+      ${segmenti(LIVELLO_NUM[l.id], 4, l.id === "impossibile" ? "rosso" : "")}
+      <span class="scheda-titolo" style="font-size:30px;margin-top:8px">${esc(l.nome)}</span>
+      <span class="scheda-testo">${esc(l.descrizione)}</span>
     </button>`).join("");
   app.innerHTML = `
-    <button class="indietro" data-az="menu">← Menu</button>
-    <div class="pannello">
-      <h2>Single player · contro il computer</h2>
-      ${sceltaRuoloHtml("1. Il tuo ruolo")}
-      <h3 style="margin-top:20px">2. Difficoltà del computer</h3>
-      <div class="griglia quattro">${livelli}</div>
-      <div class="riga" style="margin-top:20px">
-        <button class="primario grande" data-az="ia">Gioca come ${NOME_RUOLO[g.sceltaRuolo]} · ${esc(LIVELLI.find((l) => l.id === g.livello).nome)}</button>
+    <nav class="briciole"><button data-az="menu">← Menu</button><span>/</span><span>Single player</span></nav>
+    <h1 class="display" style="font-size:clamp(48px,6vw,88px)">Configura la<br>simulazione</h1>
+
+    <section class="blocco">${sezione("01", "Il tuo ruolo")}${sceltaRuoloHtml()}</section>
+    <section class="blocco">${sezione("02", "Difficoltà del computer")}<div class="griglia-4">${schede}</div></section>
+
+    <section class="blocco hud" style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap">
+      <div class="specifiche" style="margin:0;min-width:280px">
+        <div><span>Ruolo</span><i></i><span class="${g.sceltaRuolo === "red" ? "c-red" : "c-blu"}">${SIGLA_RUOLO[g.sceltaRuolo]}</span></div>
+        <div><span>Avversario</span><i></i><span>IA · ${esc(livello.nome)}</span></div>
       </div>
-    </div>`;
+      <button class="btn btn-grande" data-az="ia">Avvia simulazione</button>
+    </section>`;
 }
 
 function menuMulti() {
   g.schermata = "multi";
-  imposta("multi", `<span class="badge badge-multi">Multiplayer</span>`);
+  imposta("multi");
   const locale = g.locale
-    ? `<p>Il server locale è attivo su questo indirizzo.</p>
-       <div class="riga"><button data-az="ospita-locale" class="primario">Crea partita</button></div>
-       <div class="riga" style="margin-top:10px"><input class="codice" id="codice-locale" maxlength="6" placeholder="CODICE"><button data-az="unisciti-locale">Unisciti</button></div>`
-    : `<p class="tenue">Per giocare senza Internet, sul PC host avvia <code>python game/host-server/server.py</code> e aprite entrambi l'indirizzo che stampa.</p>`;
+    ? `<p class="scheda-testo">Server locale attivo su questo indirizzo.</p>
+       <button class="btn" data-az="ospita-locale">Crea partita</button>
+       <div class="campo"><input id="codice-locale" maxlength="6" placeholder="Codice" aria-label="Codice della partita in rete locale"><button class="btn btn-vuoto" data-az="unisciti-locale">Unisciti</button></div>`
+    : `<p class="scheda-testo">Senza Internet: sul PC host avvia <code>python game/host-server/server.py</code> e aprite entrambi l'indirizzo che stampa.</p>
+       <span class="tag tenue">Server non rilevato</span>`;
   app.innerHTML = `
-    <button class="indietro" data-az="menu">← Menu</button>
-    <div class="pannello">
-      <h2>Multiplayer · due giocatori</h2>
-      ${sceltaRuoloHtml("Il tuo ruolo, se crei tu la partita")}
-      <p class="tenue" style="margin-top:10px">Chi si unisce con il codice riceve automaticamente l'altro ruolo.</p>
-    </div>
-    <div class="griglia">
-      <div class="pannello">
-        <h3>Online, due PC</h3>
-        <p>Peer-to-peer con WebRTC: basta aprire questa pagina su entrambi i PC.</p>
-        <div class="riga"><button data-az="ospita-online" class="primario">Crea partita</button></div>
-        <div class="riga" style="margin-top:10px"><input class="codice" id="codice-online" maxlength="6" placeholder="CODICE"><button data-az="unisciti-online">Unisciti</button></div>
+    <nav class="briciole"><button data-az="menu">← Menu</button><span>/</span><span>Multiplayer</span></nav>
+    <h1 class="display" style="font-size:clamp(48px,6vw,88px)">Collega<br>due giocatori</h1>
+
+    <section class="blocco">${sezione("01", "Il tuo ruolo, se crei la partita")}${sceltaRuoloHtml()}
+      <p class="tenue" style="margin-top:16px">Chi si unisce con il codice riceve automaticamente l'altro ruolo.</p>
+    </section>
+
+    <section class="blocco">
+      ${sezione("02", "Collegamento")}
+      <div class="griglia-3">
+        <div class="hud" style="display:grid;gap:16px;align-content:start">
+          <span class="etichetta">// Link_01</span>
+          <span class="scheda-titolo">Online</span>
+          <p class="scheda-testo">Peer-to-peer con WebRTC: basta aprire questa pagina su entrambi i PC.</p>
+          <button class="btn" data-az="ospita-online">Crea partita</button>
+          <div class="campo"><input id="codice-online" maxlength="6" placeholder="Codice" aria-label="Codice della partita online"><button class="btn btn-vuoto" data-az="unisciti-online">Unisciti</button></div>
+        </div>
+        <div class="hud" style="display:grid;gap:16px;align-content:start">
+          <span class="etichetta">// Link_02</span>
+          <span class="scheda-titolo">Rete locale</span>
+          ${locale}
+        </div>
+        <div class="hud" style="display:grid;gap:16px;align-content:start">
+          <span class="etichetta">// Link_03</span>
+          <span class="scheda-titolo">Stesso PC</span>
+          <p class="scheda-testo">A turno davanti allo stesso schermo. Tra un turno e l'altro una schermata nasconde le mosse.</p>
+          <button class="btn" data-az="unpc">Inizia</button>
+        </div>
       </div>
-      <div class="pannello">
-        <h3>Rete locale, due PC</h3>
-        ${locale}
-      </div>
-      <div class="pannello">
-        <h3>Stesso PC, a turno</h3>
-        <p>Si gioca davanti allo stesso schermo; tra un turno e l'altro compare una schermata di passaggio.</p>
-        <button data-az="unpc">Inizia</button>
-      </div>
-    </div>
-    ${g.errore ? `<p class="errore">${esc(g.errore)}</p>` : ""}`;
+    </section>
+    ${g.errore ? `<p class="errore blocco">${esc(g.errore)}</p>` : ""}`;
 }
+
+// ---------- Collegamento in rete ----------
 
 function iniziaArbitroHost() {
   const altro = ALTRO[g.ruolo];
@@ -165,14 +298,19 @@ function iniziaArbitroHost() {
   g.arbitro.pubblica();
 }
 
+function schermataCentrale(etichetta, titolo, corpo = "") {
+  app.innerHTML = `<section class="hud centrale"><span class="etichetta">${etichetta}</span><h1 class="display">${titolo}</h1>${corpo}</section>`;
+}
+
 async function ospita(modo) {
   g.modo = modo;
-  imposta("multi", `<span class="badge badge-multi">Multiplayer</span> <span id="rete-info">${modo === "online" ? "Online" : "Rete locale"}</span>`);
   g.host = true;
   g.ruolo = g.sceltaRuolo;
   g.errore = "";
+  g.infoRete = "";
+  imposta("multi");
   const codice = nuovoCodice();
-  app.innerHTML = `<div class="pannello"><p class="tenue">Preparazione della partita…</p></div>`;
+  schermataCentrale("// Inizializzazione", "Apertura<br>canale", `<p class="attesa">Preparazione della partita</p>`);
   try {
     g.trasporto = modo === "online" ? await ospitaWebRTC(codice, () => {}) : ospitaLocale(codice);
   } catch (e) {
@@ -193,23 +331,27 @@ async function ospita(modo) {
   });
   g.trasporto.suChiusura(() => reteInfo("Avversario disconnesso"));
   reteInfo("In attesa dell'avversario");
-  app.innerHTML = `
-    <div class="pannello" style="text-align:center">
-      <h2>Partita creata</h2>
-      <p>Giochi come <strong>${NOME_RUOLO[g.ruolo]}</strong>. Comunica questo codice all'altro giocatore:</p>
-      <p class="codice-grande">${codice}</p>
-      <p class="tenue">${modo === "online" ? "Sull'altro PC apre questa stessa pagina, sceglie Online › Unisciti e inserisce il codice." : "Sull'altro PC apre l'indirizzo del server, sceglie Rete locale › Unisciti e inserisce il codice."}</p>
-    </div>`;
+  const istruzioni = modo === "online"
+    ? "Sull'altro PC: apri questa pagina › Multiplayer › Online › inserisci il codice."
+    : "Sull'altro PC: apri l'indirizzo del server › Multiplayer › Rete locale › inserisci il codice.";
+  schermataCentrale(
+    `// Partita creata · giochi come ${SIGLA_RUOLO[g.ruolo]}`,
+    "Codice di<br>accesso",
+    `<div class="codice-caselle">${[...codice].map((c) => `<span>${c}</span>`).join("")}</div>
+     <p class="tenue">${istruzioni}</p>
+     <p class="attesa">In attesa dell'avversario</p>`,
+  );
 }
 
 async function unisciti(modo, codice) {
   codice = (codice || "").trim().toUpperCase();
   if (codice.length !== 6) { g.errore = "Il codice ha 6 caratteri."; return menuMulti(); }
   g.modo = modo;
-  imposta("multi", `<span class="badge badge-multi">Multiplayer</span> <span id="rete-info">${modo === "online" ? "Online" : "Rete locale"}</span>`);
   g.host = false;
   g.errore = "";
-  app.innerHTML = `<div class="pannello"><p class="tenue">Collegamento alla partita ${esc(codice)}…</p></div>`;
+  g.infoRete = "";
+  imposta("multi");
+  schermataCentrale("// Collegamento", "Ricerca<br>host", `<p class="attesa">Partita ${esc(codice)}</p>`);
   try {
     g.trasporto = modo === "online" ? await uniscitiWebRTC(codice) : uniscitiLocale(codice);
   } catch (e) {
@@ -221,7 +363,7 @@ async function unisciti(modo, codice) {
     if (m.tipo === "benvenuto") {
       benvenuto = true;
       g.ruolo = m.ruolo;
-      reteInfo(`Collegato · ${NOME_RUOLO[g.ruolo]}`);
+      reteInfo(`Collegato come ${NOME_RUOLO[g.ruolo]}`);
     } else if (m.tipo === "vista") {
       mostraVista(m.vista);
     } else if (m.tipo === "errore") {
@@ -235,15 +377,17 @@ async function unisciti(modo, codice) {
   saluta();
 }
 
+// ---------- Single player ----------
+
 function avviaIA() {
   g.modo = "ia";
   g.host = true;
   g.ruolo = g.sceltaRuolo;
   g.errore = "";
+  g.infoRete = "";
   g.memoriaIA = {};
+  imposta("solo");
   const ruoloIA = ALTRO[g.ruolo];
-  const nomeLivello = LIVELLI.find((l) => l.id === g.livello).nome;
-  imposta("solo", `<span class="badge badge-solo">Single player</span> ${NOME_RUOLO[g.ruolo]} contro il computer · <strong>${esc(nomeLivello)}</strong>`);
   g.arbitro = new Arbitro(g.dati, {
     [g.ruolo]: (v) => mostraVista(v),
     [ruoloIA]: () => programmaIA(ruoloIA),
@@ -254,7 +398,7 @@ function avviaIA() {
 // Il computer muove poco dopo ogni aggiornamento, così l'interfaccia resta leggibile.
 function programmaIA(ruoloIA) {
   setTimeout(() => {
-    if (g.modo !== "ia") return;
+    if (g.modo !== "ia" || !g.arbitro) return;
     const stato = g.arbitro.stato;
     if (!stato) {
       g.memoriaIA = {};
@@ -272,12 +416,15 @@ function programmaIA(ruoloIA) {
   }, 450);
 }
 
+// ---------- Stesso PC ----------
+
 function avviaUnPc() {
-  imposta("multi", `<span class="badge badge-multi">Multiplayer</span> Stesso PC`);
   g.modo = "unpc";
   g.host = true;
   g.errore = "";
+  g.infoRete = "";
   g.viste = {};
+  imposta("multi");
   g.arbitro = new Arbitro(g.dati, {
     red: (v) => { g.viste.red = v; },
     blu: (v) => { g.viste.blu = v; },
@@ -288,7 +435,7 @@ function avviaUnPc() {
 }
 
 function prossimoUnPc() {
-  const { red, blu } = g.viste;
+  const { red } = g.viste;
   let turnoDi;
   if (red.sceltaMissione) turnoDi = "red";
   else if (red.finita) { g.ruolo = "red"; return mostraVista(red); }
@@ -297,12 +444,12 @@ function prossimoUnPc() {
   if (g.attivo === turnoDi) { g.ruolo = turnoDi; return mostraVista(g.viste[turnoDi]); }
   g.attivo = turnoDi;
   g.ruolo = turnoDi;
-  app.innerHTML = `
-    <div class="pannello schermo-passaggio">
-      <h2>Tocca al <span class="${turnoDi === "red" ? "vincitore-red" : "vincitore-blu"}">${NOME_RUOLO[turnoDi]}</span></h2>
-      <p>L'altro giocatore non deve guardare lo schermo.</p>
-      <button class="primario" data-az="mostra-turno">Sono pronto</button>
-    </div>`;
+  schermataCentrale(
+    "// Cambio operatore",
+    `Tocca al<br><span class="${turnoDi === "red" ? "c-red" : "c-blu"}">${NOME_RUOLO[turnoDi]}</span>`,
+    `<p class="tenue">L'altro giocatore non deve guardare lo schermo.</p>
+     <button class="btn btn-grande" data-az="mostra-turno">Sono pronto</button>`,
+  );
 }
 
 function inviaAzione(azione) {
@@ -316,14 +463,13 @@ function inviaAzione(azione) {
   }
 }
 
-// ---------- Viste ----------
+// ---------- Viste di gioco ----------
 
 function mostraVista(v) {
   g.vista = v;
   if (v.sceltaMissione) return renderMissione(v);
   if (v.attesaMissione) {
-    app.innerHTML = `<div class="pannello schermo-passaggio"><h2>Il Red Team sta scegliendo la missione</h2><p class="tenue">Il Blue non sa quale sia: dovrà dedurlo dagli indizi.</p></div>`;
-    return;
+    return schermataCentrale("// Blue Team", "Il Red sceglie<br>il bersaglio", `<p class="tenue">La missione resta segreta: dovrai dedurla dagli indizi.</p><p class="attesa">In attesa</p>`);
   }
   if (v.finita) return renderFine(v);
   if (v.ruolo === "red") return renderRed(v);
@@ -331,126 +477,143 @@ function mostraVista(v) {
 }
 
 function renderMissione(v) {
+  const aziende = g.dati.killchain.aziende;
+  const schede = v.missioni.map((m, i) => {
+    const rumore = m.passi.reduce((s, p) => s + p.rumore, 0);
+    return `
+      <button class="scheda" data-az="missione" data-v="${esc(m.id)}">
+        <span class="etichetta">Target_${due(i + 1)} · ${esc(aziende[m.azienda])}</span>
+        <span class="scheda-titolo" style="font-size:28px">${esc(m.nome)}</span>
+        <span class="scheda-testo">${esc(m.descrizione)}</span>
+        <span class="specifiche">
+          <div><span>Fase 7</span><i></i><span>${m.passi.map((p) => esc(p.id)).join(" → ")}</span></div>
+          <div><span>Rumore</span><i></i>${segmenti(rumore, 6, "rosso")}</div>
+        </span>
+      </button>`;
+  }).join("");
   app.innerHTML = `
-    <div class="pannello ruolo-red">
-      <h2 class="vincitore-red">Red Team · scegli la missione segreta</h2>
-      <p>Prima dovrai completare le fasi 1-6 della Kill Chain; la missione decide cosa fai nella fase 7.</p>
-      <div class="griglia">
-        ${v.missioni.map((m) => `
-          <button class="scelta" data-az="missione" data-v="${esc(m.id)}">
-            <strong>${esc(m.nome)}</strong>
-            <span class="tenue">${esc(g.dati.killchain.aziende[m.azienda])}</span><br>
-            ${esc(m.descrizione)}<br>
-            <span class="tenue">${m.passi.map((p) => esc(p.id)).join(" → ")}</span>
-          </button>`).join("")}
-      </div>
+    <p class="etichetta c-red">// Red Team · briefing</p>
+    <h1 class="display" style="font-size:clamp(48px,6vw,88px);margin-top:8px">Scegli la<br>missione segreta</h1>
+    <p class="tenue" style="margin-top:16px;max-width:60ch">Prima completi le fasi 1-6 della Kill Chain; la missione decide cosa fai nella fase 7. Il Blue non la conosce.</p>
+    <section class="blocco">${sezione("01", "Bersagli disponibili")}<div class="griglia-2">${schede}</div></section>`;
+}
+
+function strisciaStato(v, quarta) {
+  const pct = Math.round((v.turno / v.turniMassimi) * 100);
+  const stato = v.hoGiocato ? `<span class="attesa">In attesa</span>` : `<strong class="acc">Tua mossa</strong>`;
+  return `
+    <div class="striscia">
+      <div><span class="etichetta">Turno</span><strong>${due(v.turno)} / ${due(v.turniMassimi)}</strong><div class="barra-turni"><i style="width:${pct}%"></i></div></div>
+      <div><span class="etichetta">Operatore</span><strong class="${v.ruolo === "red" ? "c-red" : "c-blu"}">${SIGLA_RUOLO[v.ruolo]}</strong></div>
+      <div>${quarta}</div>
+      <div><span class="etichetta">Stato</span>${stato}</div>
     </div>`;
 }
 
-function catenaHtml(contenuto) {
-  return `<div class="catena">${g.dati.killchain.fasi.map((f) => contenuto(f)).join("")}</div>`;
-}
-
-function intestazione(v) {
-  return `<div class="riga" style="justify-content:space-between">
-      <h2 class="${v.ruolo === "red" ? "vincitore-red" : "vincitore-blu"}">${NOME_RUOLO[v.ruolo]}</h2>
-      <span class="tenue">Turno ${v.turno} di ${v.turniMassimi}</span>
-    </div>`;
+function terminale(titolo, righe, vuoto) {
+  const elenco = righe.length
+    ? `<ol>${righe.map((r) => `<li><span class="t">${esc(r.t)}</span><span>${r.html}</span></li>`).join("")}</ol>`
+    : `<p class="vuoto">${vuoto}</p>`;
+  return `<aside class="hud terminale"><div class="hud-titolo"><span class="etichetta">${titolo}</span><span class="etichetta acc">● Live</span></div>${elenco}</aside>`;
 }
 
 function esitiHtml(v) {
   if (!v.esiti || !v.esiti.length) return "";
-  return `<div class="pannello esiti"><h3>Ultimo turno</h3><ul class="elenco">${v.esiti.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`;
-}
-
-function attesaHtml(v) {
-  return v.hoGiocato
-    ? `<div class="pannello"><p>Mossa inviata. In attesa del ${NOME_RUOLO[ALTRO[v.ruolo]]}${g.modo === "ia" ? " (computer)" : ""}…</p></div>`
-    : "";
+  return `<div class="esiti">${v.esiti.map((e) => `<p>${esc(e)}</p>`).join("")}</div>`;
 }
 
 function renderRed(v) {
-  const missione = v.missione;
-  const catena = catenaHtml((f) => {
-    const classe = f.numero <= v.progresso ? "fatto" : f.numero === v.fase ? "corrente" : "";
-    const extra = f.numero === 7 ? `<span class="segni">${v.passoMissione}/${missione.passi.length} passi</span>` : "";
-    return `<div class="anello ${classe}"><span class="num">${f.numero}</span>${esc(f.nome)}${extra}</div>`;
-  });
+  const { killchain } = g.dati;
+  const m = v.missione;
+  const fase = killchain.fasi[v.fase - 1];
+  const catena = killchain.fasi.map((f) => {
+    const fatto = f.numero <= v.progresso;
+    const corrente = f.numero === v.fase;
+    let info = fatto ? "Completata" : corrente ? "In corso" : "Bloccata";
+    if (f.numero === 7) info = `${v.passoMissione}/${m.passi.length} passi`;
+    return `<div class="anello ${fatto ? "fatto" : corrente ? "corrente" : ""}"><span class="n">/${due(f.numero)}</span><span class="nome">${esc(f.nome)}</span><span class="info">${info}</span></div>`;
+  }).join("");
   const carte = v.tecniche.map((t) => `
-    <button class="scelta" data-az="tecnica" data-v="${esc(t.id)}" ${v.hoGiocato ? "disabled" : ""}>
-      <strong>${esc(t.id)} · ${esc(t.nome)}</strong>
-      ${t.testo ? `${esc(t.testo)}<br>` : ""}
-      Rumore <span class="rumore">${"●".repeat(t.rumore)}${"○".repeat(3 - t.rumore)}</span>
+    <button class="scheda tecnica" data-az="tecnica" data-v="${esc(t.id)}" ${v.hoGiocato ? "disabled" : ""}>
+      <span class="id">${esc(t.id)}</span>
+      <span class="nome">${esc(t.nome)}</span>
+      ${t.testo ? `<span class="scheda-testo">${esc(t.testo)}</span>` : ""}
+      <span class="piede-scheda"><span>Rumore</span>${segmenti(t.rumore, 3, "rosso")}</span>
     </button>`).join("");
+  const righeLog = (v.esiti || []).map((e) => ({ t: `T${due(v.turno - 1)}`, html: esc(e) }));
   app.innerHTML = `
-    <div class="ruolo-red">
-      <div class="pannello">
-        ${intestazione(v)}
-        ${catena}
-        <p class="tenue">Missione segreta: <strong>${esc(missione.nome)}</strong> (${esc(g.dati.killchain.aziende[missione.azienda])})</p>
-      </div>
-      ${esitiHtml(v)}
-      ${attesaHtml(v)}
-      <div class="pannello">
-        <h3>Fase ${v.fase} · ${esc(g.dati.killchain.fasi[v.fase - 1].nome)}: scegli la tecnica</h3>
-        <p class="tenue">${esc(g.dati.killchain.fasi[v.fase - 1].obiettivo_attaccante)} Più rumore significa più probabilità che il SOC ti noti.</p>
-        <div class="griglia">${carte}</div>
-        <div class="riga" style="margin-top:14px">
-          <button data-az="cancella" ${v.hoGiocato || v.tracceUsi < 1 ? "disabled" : ""}>Cancella le tracce · T1070 (${v.tracceUsi} rimasti)</button>
-          <button data-az="attendi" ${v.hoGiocato ? "disabled" : ""}>Resta fermo</button>
+    ${strisciaStato(v, `<span class="etichetta">Missione segreta</span><strong style="font-size:13px">${esc(m.nome)}</strong>`)}
+    <section class="blocco">${sezione("01", "Cyber Kill Chain", `<span class="etichetta">Fase ${due(v.fase)} di 07</span>`)}<div class="catena">${catena}</div></section>
+    <section class="blocco colonne">
+      <div class="hud">
+        <div class="hud-titolo"><span class="etichetta">// Fase ${due(v.fase)} · ${esc(fase.nome_en)}</span><span class="etichetta">Tracce: ${v.tracceUsi}</span></div>
+        <h2 class="display" style="font-size:52px">${esc(fase.nome)}</h2>
+        <p class="tenue" style="margin:12px 0 24px;max-width:60ch">${esc(fase.obiettivo_attaccante)} Più rumore significa più probabilità che il SOC ti noti.</p>
+        <div class="griglia-${Math.min(3, v.tecniche.length) === 1 ? "2" : Math.min(3, v.tecniche.length)}">${carte}</div>
+        <div class="azioni" style="margin-top:24px">
+          <button class="btn btn-vuoto" data-az="cancella" ${v.hoGiocato || v.tracceUsi < 1 ? "disabled" : ""}>Cancella le tracce · T1070 (${v.tracceUsi})</button>
+          <button class="btn btn-piano" data-az="attendi" ${v.hoGiocato ? "disabled" : ""}>Resta fermo</button>
         </div>
-        ${g.errore ? `<p class="errore">${esc(g.errore)}</p>` : ""}
+        ${g.errore ? `<p class="errore" style="margin-top:16px">${esc(g.errore)}</p>` : ""}
       </div>
-    </div>`;
+      ${terminale("// Registro operazioni", righeLog, "> Nessuna operazione ancora. Inizia dalla ricognizione.")}
+    </section>`;
 }
 
-function opzioniFasi(valore, nessuna) {
-  return `<option value="">${nessuna}</option>` + g.dati.killchain.fasi
-    .map((f) => `<option value="${f.numero}" ${valore === f.numero ? "selected" : ""}>${f.numero}. ${esc(f.nome)}</option>`).join("");
+function selettoreFasi(chiave, valore, disabilitato) {
+  const bottoni = g.dati.killchain.fasi.map((f) =>
+    `<button data-sel="${chiave}" data-v="${f.numero}" aria-pressed="${valore === f.numero}" title="${esc(f.nome)}" ${disabilitato ? "disabled" : ""}>${due(f.numero)}</button>`).join("");
+  return `<div class="selettore" role="group"><button data-sel="${chiave}" data-v="" aria-pressed="${valore === null}" ${disabilitato ? "disabled" : ""}>Nessuna</button>${bottoni}</div>`;
 }
 
 function renderBlu(v) {
   if (g.selezione.turno !== v.turno) g.selezione = { turno: v.turno, prevenzione: null, monitora: null, risposta: null };
   const sel = g.selezione;
-  const catena = catenaHtml((f) => {
+  const { killchain, regole } = g.dati;
+  const catena = killchain.fasi.map((f) => {
     const controllo = v.controlli.find((c) => c.fase === f.numero);
     const allerte = v.allerte.filter((a) => a.tipo === "confermata" && a.fase === f.numero && !a.gestita).length;
-    const segni = [controllo ? `difesa fino al t.${controllo.scade}` : "", allerte ? `${allerte} ${allerte === 1 ? "allerta" : "allerte"}` : ""].filter(Boolean).join(" · ");
-    return `<div class="anello ${controllo ? "protetto" : ""}"><span class="num">${f.numero}</span>${esc(f.nome)}<span class="segni">${segni}</span></div>`;
-  });
-  const allerte = v.allerte.slice().reverse().map((a) => {
-    const tipo = a.gestita ? "gestita" : a.tipo;
-    const etichetta = a.gestita ? "gestita" : a.tipo === "confermata" ? "confermata" : "da verificare";
-    const dove = a.fase ? `Fase ${a.fase} · ${esc(a.tecnica)} — ` : "";
-    return `<li><span class="etichetta ${tipo}">${etichetta}</span>Turno ${a.turno}: ${dove}${esc(a.testo)}</li>`;
-  }).join("") || `<li class="tenue">Nessuna allerta finora.</li>`;
-  const controlloPrev = sel.prevenzione ? g.dati.killchain.fasi[sel.prevenzione - 1].controlli.prevention[0] : null;
-  app.innerHTML = `
-    <div class="pannello">
-      ${intestazione(v)}
-      ${catena}
-      <p class="tenue">Non vedi dove si trova il Red: vedi solo controlli attivi e allerte. Controlli attivi: ${v.controlli.length} su ${v.massimoControlli}.</p>
-    </div>
-    ${esitiHtml(v)}
-    ${attesaHtml(v)}
-    <div class="colonne">
-      <div class="pannello">
-        <h3>Le tre unità di questo turno</h3>
-        <p><strong>Prevention · CSIRT</strong><br><span class="tenue">Attiva un controllo su una fase per ${g.dati.regole.prevenzione.durata_turni} turni. Blocca il Red con probabilità ${Math.round(g.dati.regole.prevenzione.efficacia * 100)}%.</span></p>
-        <select data-sel="prevenzione" ${v.hoGiocato ? "disabled" : ""}>${opzioniFasi(sel.prevenzione, "Nessun nuovo controllo")}</select>
-        ${controlloPrev ? `<p class="tenue" style="margin-top:6px">${esc(controlloPrev.nome)} · ${esc(controlloPrev.strumento)}</p>` : ""}
-        <p style="margin-top:14px"><strong>Detection · SOC</strong><br><span class="tenue">Monitora una fase: se il Red agisce lì, l'allerta è confermata.</span></p>
-        <select data-sel="monitora" ${v.hoGiocato ? "disabled" : ""}>${opzioniFasi(sel.monitora, "Monitoraggio generico")}</select>
-        <p style="margin-top:14px"><strong>Response · Support Unit</strong><br><span class="tenue">Contieni ed eradica su una fase con un'allerta confermata.${v.rispostaPronta ? "" : " Ora si sta riorganizzando."}</span></p>
-        <select data-sel="risposta" ${v.hoGiocato || !v.rispostaPronta ? "disabled" : ""}>${opzioniFasi(sel.risposta, "Nessun intervento")}</select>
-        <div class="riga" style="margin-top:16px"><button class="primario" data-az="blu-conferma" ${v.hoGiocato ? "disabled" : ""}>Conferma le mosse</button></div>
-        ${g.errore ? `<p class="errore">${esc(g.errore)}</p>` : ""}
-      </div>
-      <div class="pannello">
-        <h3>Allerte del SOC</h3>
-        <ul class="elenco">${allerte}</ul>
-      </div>
+    const info = [
+      controllo ? `Difesa → T${due(controllo.scade)}` : "",
+      allerte ? `<span class="allarme">${allerte} ${allerte === 1 ? "allerta" : "allerte"}</span>` : "",
+    ].filter(Boolean).join("<br>") || "—";
+    return `<div class="anello ${controllo ? "difesa" : ""}"><span class="n">/${due(f.numero)}</span><span class="nome">${esc(f.nome)}</span><span class="info">${info}</span></div>`;
+  }).join("");
+  const dettaglio = (chiave, valore) => {
+    if (!valore) return "&nbsp;";
+    const f = killchain.fasi[valore - 1];
+    if (chiave === "prevenzione") return `${esc(f.controlli.prevention[0].nome)} · ${esc(f.controlli.prevention[0].strumento)}`;
+    if (chiave === "monitora") return `${esc(f.controlli.detection[0].nome)} · ${esc(f.controlli.detection[0].strumento)}`;
+    return `${esc(f.controlli.response[0].nome)} · ${esc(f.controlli.response[0].strumento)}`;
+  };
+  const unita = (chiave, sigla, nome, testo, disabilitato) => `
+    <div class="unita">
+      <div class="unita-testa"><strong>${nome}</strong><span class="etichetta">${sigla}</span></div>
+      <p class="tenue" style="font-size:13px">${testo}</p>
+      ${selettoreFasi(chiave, sel[chiave], disabilitato)}
+      <p class="dettaglio">${dettaglio(chiave, sel[chiave])}</p>
     </div>`;
+  const allerte = v.allerte.slice().reverse().map((a) => {
+    const sigla = a.gestita ? `<span class="sigla gest">GESTITA</span>` : a.tipo === "confermata" ? `<span class="sigla conf">CONFERMATA</span>` : `<span class="sigla vaga">DA VERIFICARE</span>`;
+    const dove = a.fase ? `Fase ${due(a.fase)} · ${esc(a.tecnica)} — ` : "";
+    return { t: `T${due(a.turno)}`, html: `${sigla}${dove}${esc(a.testo)}` };
+  });
+  const esiti = (v.esiti || []).length ? `<div style="margin-bottom:24px">${esitiHtml(v)}</div>` : "";
+  app.innerHTML = `
+    ${strisciaStato(v, `<span class="etichetta">Controlli attivi</span><strong>${v.controlli.length} / ${v.massimoControlli}</strong>`)}
+    <section class="blocco">${sezione("01", "Cyber Kill Chain", `<span class="etichetta">Posizione del Red: sconosciuta</span>`)}<div class="catena">${catena}</div></section>
+    <section class="blocco colonne">
+      <div class="hud">
+        <div class="hud-titolo"><span class="etichetta">// Ordini del turno ${due(v.turno)}</span><span class="etichetta">3 unità</span></div>
+        ${esiti}
+        ${unita("prevenzione", "CSIRT", "Prevention", `Attiva un controllo su una fase per ${regole.prevenzione.durata_turni} turni. Blocca il Red con probabilità ${Math.round(regole.prevenzione.efficacia * 100)}%.`, v.hoGiocato)}
+        ${unita("monitora", "SOC", "Detection", "Monitora una fase: se il Red agisce lì, l'allerta è confermata con fase e tecnica.", v.hoGiocato)}
+        ${unita("risposta", "Support Unit", "Response", `Contieni ed eradica su una fase con un'allerta confermata.${v.rispostaPronta ? "" : " <span class=\"c-red\">Unità in riorganizzazione questo turno.</span>"}`, v.hoGiocato || !v.rispostaPronta)}
+        <div class="azioni" style="margin-top:8px"><button class="btn btn-grande" data-az="blu-conferma" ${v.hoGiocato ? "disabled" : ""}>Trasmetti ordini</button></div>
+        ${g.errore ? `<p class="errore" style="margin-top:16px">${esc(g.errore)}</p>` : ""}
+      </div>
+      ${terminale("// Allerte del SOC", allerte, "> Nessuna allerta. Il silenzio non significa sicurezza.")}
+    </section>`;
 }
 
 function markdownInHtml(md) {
@@ -462,7 +625,7 @@ function markdownInHtml(md) {
     if (!tabella.length) return;
     const celle = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
     const [testa, , ...corpo] = tabella;
-    html += `<div class="tabella-scorre"><table><thead><tr>${celle(testa).map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${corpo.map((r) => `<tr>${celle(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    html += `<div class="tabella"><table><thead><tr>${celle(testa).map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${corpo.map((r) => `<tr>${celle(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     tabella = [];
   };
   for (const r of righe) {
@@ -477,37 +640,57 @@ function markdownInHtml(md) {
 }
 
 function renderFine(v) {
-  const classe = v.vincitore === "red" ? "vincitore-red" : "vincitore-blu";
   const solo = g.modo === "ia";
-  const titolo = solo
-    ? (v.vincitore === g.ruolo ? "Hai vinto!" : "Ha vinto il computer")
-    : `Vince il ${NOME_RUOLO[v.vincitore]}`;
-  const livello = solo ? LIVELLI.find((l) => l.id === g.livello).nome : "";
+  const vinceRed = v.vincitore === "red";
+  let titolo = vinceRed ? "Access<br>granted" : "Catena<br>spezzata";
+  let sotto = "";
+  if (solo) {
+    titolo = v.vincitore === g.ruolo ? "Hai vinto_" : "Sconfitta_";
+    sotto = v.vincitore === g.ruolo
+      ? (vinceRed ? "Access granted: missione completata" : "Catena spezzata: il Red è stato fermato")
+      : "Vince il computer";
+  }
+  const etichetta = solo
+    ? `// Single player · ${SIGLA_RUOLO[g.ruolo]} contro IA ${esc(LIVELLI.find((l) => l.id === g.livello).nome)}`
+    : `// Vince il ${NOME_RUOLO[v.vincitore]}`;
   app.innerHTML = `
-    <div class="pannello" style="text-align:center">
-      ${solo ? `<p class="tenue">Single player · ${NOME_RUOLO[g.ruolo]} contro il computer (${esc(livello)})</p>` : ""}
-      <h2 class="${classe}">${titolo}</h2>
-      <p>${esc(v.motivo)}</p>
-      <div class="riga no-stampa" style="justify-content:center">
-        <button data-az="scarica">Scarica il report (.md)</button>
-        <button data-az="stampa">Stampa o salva in PDF</button>
-        ${g.host ? `<button class="primario" data-az="rivincita">Rivincita</button>` : ""}
-        ${solo ? `<button data-az="vai-solo">Cambia difficoltà</button>` : ""}
-        <button data-az="menu">Menu</button>
+    <section class="hud centrale esito ${vinceRed ? "vince-red" : "vince-blu"}">
+      <span class="etichetta">${etichetta}</span>
+      <h1 class="display">${titolo}</h1>
+      ${sotto ? `<p class="sottotitolo-esito">${sotto}</p>` : ""}
+      <p class="tenue" style="max-width:60ch">${esc(v.motivo)}</p>
+      <div class="azioni" style="justify-content:center">
+        ${g.host ? `<button class="btn" data-az="rivincita">Rivincita</button>` : ""}
+        ${solo ? `<button class="btn btn-vuoto" data-az="vai-solo">Cambia difficoltà</button>` : ""}
+        <button class="btn btn-piano" data-az="scarica">Scarica report .md</button>
+        <button class="btn btn-piano" data-az="stampa">Salva in PDF</button>
+        <button class="btn btn-piano" data-az="menu">Menu</button>
       </div>
-    </div>
-    <div class="pannello">${markdownInHtml(v.report)}</div>`;
+    </section>
+    <section class="blocco">${sezione("01", "Report cronologico")}<div class="hud report">${markdownInHtml(v.report)}</div></section>`;
 }
 
 // ---------- Eventi ----------
 
-app.addEventListener("click", (e) => {
+document.addEventListener("click", (e) => {
+  const sel = e.target.closest("[data-sel]");
+  if (sel && !sel.disabled && app.contains(sel)) {
+    g.selezione[sel.dataset.sel] = sel.dataset.v ? Number(sel.dataset.v) : null;
+    return renderBlu(g.vista);
+  }
   const b = e.target.closest("[data-az]");
-  if (!b || b.disabled) return;
+  if (!b || b.disabled || !g.dati) return;
   const az = b.dataset.az;
   const v = b.dataset.v;
+  if (az === "menu") {
+    e.preventDefault();
+    if (g.trasporto) g.trasporto.chiudi();
+    g.trasporto = null;
+    g.errore = "";
+    return menu();
+  }
   if (az === "ruolo") { g.sceltaRuolo = v; g.schermata === "solo" ? menuSolo() : menuMulti(); }
-  else if (az === "vai-solo") { g.errore = ""; menuSolo(); }
+  else if (az === "vai-solo") { g.errore = ""; g.modo = null; g.arbitro = null; menuSolo(); }
   else if (az === "vai-multi") { g.errore = ""; menuMulti(); }
   else if (az === "livello") { g.livello = v; menuSolo(); }
   else if (az === "ospita-online") ospita("online");
@@ -515,7 +698,6 @@ app.addEventListener("click", (e) => {
   else if (az === "unisciti-online") unisciti("online", document.getElementById("codice-online").value);
   else if (az === "unisciti-locale") unisciti("locale", document.getElementById("codice-locale").value);
   else if (az === "unpc") avviaUnPc();
-  else if (az === "menu") { if (g.trasporto) g.trasporto.chiudi(); g.trasporto = null; menu(); }
   else if (az === "ia") avviaIA();
   else if (az === "mostra-turno") mostraVista(g.viste[g.attivo]);
   else if (az === "missione") inviaAzione({ tipo: "missione", id: v });
@@ -539,11 +721,11 @@ app.addEventListener("click", (e) => {
   }
 });
 
-app.addEventListener("change", (e) => {
-  const s = e.target.closest("[data-sel]");
-  if (!s) return;
-  g.selezione[s.dataset.sel] = s.value ? Number(s.value) : null;
-  if (s.dataset.sel === "prevenzione") renderBlu(g.vista);
+// Invio nel campo del codice = Unisciti
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "codice-online") unisciti("online", e.target.value);
+  if (e.target.id === "codice-locale") unisciti("locale", e.target.value);
 });
 
 avvio();
