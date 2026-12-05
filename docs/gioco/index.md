@@ -49,7 +49,7 @@ hanno fatto SOC, CSIRT e Support Unit, più le metriche del Blue. Si scarica in 
 
 ## Giocare contro il computer
 
-Dal menu del gioco si sceglie il proprio ruolo (Red o Blue) e il livello dell'avversario.
+Dalla schermata iniziale si sceglie **Single player**, poi il proprio ruolo (Red o Blue) e la difficoltà del computer. Le schermate del single player sono in viola, quelle del multiplayer in verde acqua.
 
 | Livello | Come gioca il computer |
 |---------|------------------------|

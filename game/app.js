@@ -23,6 +23,7 @@ const g = {
   selezione: { turno: 0, prevenzione: null, monitora: null, risposta: null },
   sceltaRuolo: "red",
   livello: "intermedio",
+  schermata: "menu",
   memoriaIA: {},
 };
 
@@ -51,22 +52,88 @@ async function avvio() {
 
 // ---------- Menu e collegamento ----------
 
+function reteInfo(testo) {
+  const el = document.getElementById("rete-info");
+  if (el) el.textContent = `${g.modo === "online" ? "Online" : "Rete locale"} · ${testo}`;
+}
+
+function imposta(tema, etichetta = "") {
+  document.body.dataset.tema = tema;
+  statoRete.innerHTML = etichetta;
+}
+
+function sceltaRuoloHtml(titolo) {
+  return `
+    <h3>${titolo}</h3>
+    <div class="griglia">
+      <button class="scelta ${g.sceltaRuolo === "red" ? "selezionata" : ""}" data-az="ruolo" data-v="red"><strong class="vincitore-red">Red Team</strong>Attacca: percorre la Kill Chain fino alla missione segreta.</button>
+      <button class="scelta ${g.sceltaRuolo === "blu" ? "selezionata" : ""}" data-az="ruolo" data-v="blu"><strong class="vincitore-blu">Blue Team</strong>Difende con tre unità: SOC, CSIRT e Support Unit.</button>
+    </div>`;
+}
+
+// Schermata iniziale: si sceglie tra giocare da soli o con un'altra persona.
 function menu() {
   g.modo = null;
   g.arbitro = null;
-  statoRete.textContent = "";
+  g.schermata = "menu";
+  imposta("menu");
+  app.innerHTML = `
+    <div class="intro">
+      <h1>Operazione Catena Spezzata</h1>
+      <p class="tenue">Un attacco alla supply chain, fase per fase lungo la Cyber Kill Chain. Chi riesce a spezzare l'altro?</p>
+    </div>
+    <div class="griglia grandi">
+      <button class="modalita modalita-solo" data-az="vai-solo">
+        <span class="badge badge-solo">Single player</span>
+        <strong>Allenati contro il computer</strong>
+        Scegli il tuo ruolo e una difficoltà da Facile a Impossibile.
+      </button>
+      <button class="modalita modalita-multi" data-az="vai-multi">
+        <span class="badge badge-multi">Multiplayer</span>
+        <strong>Sfida un'altra persona</strong>
+        Online da due PC, in rete locale o a turno sullo stesso schermo.
+      </button>
+    </div>
+    ${g.errore ? `<p class="errore">${esc(g.errore)}</p>` : ""}`;
+}
+
+const SIMBOLI_LIVELLO = { facile: "●○○○", intermedio: "●●○○", difficile: "●●●○", impossibile: "●●●●" };
+
+function menuSolo() {
+  g.schermata = "solo";
+  imposta("solo", `<span class="badge badge-solo">Single player</span>`);
+  const livelli = LIVELLI.map((l) => `
+    <button class="scelta livello livello-${l.id} ${g.livello === l.id ? "selezionata" : ""}" data-az="livello" data-v="${l.id}">
+      <span class="pallini">${SIMBOLI_LIVELLO[l.id]}</span>
+      <strong>${esc(l.nome)}</strong>${esc(l.descrizione)}
+    </button>`).join("");
+  app.innerHTML = `
+    <button class="indietro" data-az="menu">← Menu</button>
+    <div class="pannello">
+      <h2>Single player · contro il computer</h2>
+      ${sceltaRuoloHtml("1. Il tuo ruolo")}
+      <h3 style="margin-top:20px">2. Difficoltà del computer</h3>
+      <div class="griglia quattro">${livelli}</div>
+      <div class="riga" style="margin-top:20px">
+        <button class="primario grande" data-az="ia">Gioca come ${NOME_RUOLO[g.sceltaRuolo]} · ${esc(LIVELLI.find((l) => l.id === g.livello).nome)}</button>
+      </div>
+    </div>`;
+}
+
+function menuMulti() {
+  g.schermata = "multi";
+  imposta("multi", `<span class="badge badge-multi">Multiplayer</span>`);
   const locale = g.locale
     ? `<p>Il server locale è attivo su questo indirizzo.</p>
        <div class="riga"><button data-az="ospita-locale" class="primario">Crea partita</button></div>
        <div class="riga" style="margin-top:10px"><input class="codice" id="codice-locale" maxlength="6" placeholder="CODICE"><button data-az="unisciti-locale">Unisciti</button></div>`
     : `<p class="tenue">Per giocare senza Internet, sul PC host avvia <code>python game/host-server/server.py</code> e aprite entrambi l'indirizzo che stampa.</p>`;
   app.innerHTML = `
+    <button class="indietro" data-az="menu">← Menu</button>
     <div class="pannello">
-      <h2>Chi gioca su questo PC, se crei la partita?</h2>
-      <div class="griglia">
-        <button class="scelta ${g.sceltaRuolo === "red" ? "selezionata" : ""}" data-az="ruolo" data-v="red"><strong class="vincitore-red">Red Team</strong>Attacca: percorre la Kill Chain fino alla missione segreta.</button>
-        <button class="scelta ${g.sceltaRuolo === "blu" ? "selezionata" : ""}" data-az="ruolo" data-v="blu"><strong class="vincitore-blu">Blue Team</strong>Difende con tre unità: SOC, CSIRT e Support Unit.</button>
-      </div>
+      <h2>Multiplayer · due giocatori</h2>
+      ${sceltaRuoloHtml("Il tuo ruolo, se crei tu la partita")}
+      <p class="tenue" style="margin-top:10px">Chi si unisce con il codice riceve automaticamente l'altro ruolo.</p>
     </div>
     <div class="griglia">
       <div class="pannello">
@@ -80,17 +147,8 @@ function menu() {
         ${locale}
       </div>
       <div class="pannello">
-        <h3>Contro il computer</h3>
-        <p>Giochi da solo con il ruolo scelto sopra; il computer prende l'altro.</p>
-        <div class="riga">
-          <select id="livello-ia" aria-label="Livello">${LIVELLI.map((l) => `<option value="${l.id}" ${g.livello === l.id ? "selected" : ""}>${l.nome}</option>`).join("")}</select>
-          <button class="primario" data-az="ia">Inizia</button>
-        </div>
-        <p class="tenue" style="margin-top:8px">${esc(LIVELLI.find((l) => l.id === g.livello).descrizione)}</p>
-      </div>
-      <div class="pannello">
-        <h3>Un solo PC, due giocatori</h3>
-        <p>Si gioca a turno davanti allo stesso schermo, senza guardare le mosse dell'altro.</p>
+        <h3>Stesso PC, a turno</h3>
+        <p>Si gioca davanti allo stesso schermo; tra un turno e l'altro compare una schermata di passaggio.</p>
         <button data-az="unpc">Inizia</button>
       </div>
     </div>
@@ -109,6 +167,7 @@ function iniziaArbitroHost() {
 
 async function ospita(modo) {
   g.modo = modo;
+  imposta("multi", `<span class="badge badge-multi">Multiplayer</span> <span id="rete-info">${modo === "online" ? "Online" : "Rete locale"}</span>`);
   g.host = true;
   g.ruolo = g.sceltaRuolo;
   g.errore = "";
@@ -118,11 +177,11 @@ async function ospita(modo) {
     g.trasporto = modo === "online" ? await ospitaWebRTC(codice, () => {}) : ospitaLocale(codice);
   } catch (e) {
     g.errore = e.message;
-    return menu();
+    return menuMulti();
   }
   g.trasporto.suMessaggio((m) => {
     if (m.tipo === "ciao" && !g.arbitro) {
-      statoRete.textContent = "Avversario collegato";
+      reteInfo("Avversario collegato");
       iniziaArbitroHost();
     } else if (m.tipo === "ciao" && g.arbitro) {
       g.trasporto.invia({ tipo: "benvenuto", ruolo: ALTRO[g.ruolo] });
@@ -132,8 +191,8 @@ async function ospita(modo) {
       if (errore) g.trasporto.invia({ tipo: "errore", testo: errore });
     }
   });
-  g.trasporto.suChiusura(() => { statoRete.textContent = "Avversario disconnesso"; });
-  statoRete.textContent = "In attesa dell'avversario";
+  g.trasporto.suChiusura(() => reteInfo("Avversario disconnesso"));
+  reteInfo("In attesa dell'avversario");
   app.innerHTML = `
     <div class="pannello" style="text-align:center">
       <h2>Partita creata</h2>
@@ -145,8 +204,9 @@ async function ospita(modo) {
 
 async function unisciti(modo, codice) {
   codice = (codice || "").trim().toUpperCase();
-  if (codice.length !== 6) { g.errore = "Il codice ha 6 caratteri."; return menu(); }
+  if (codice.length !== 6) { g.errore = "Il codice ha 6 caratteri."; return menuMulti(); }
   g.modo = modo;
+  imposta("multi", `<span class="badge badge-multi">Multiplayer</span> <span id="rete-info">${modo === "online" ? "Online" : "Rete locale"}</span>`);
   g.host = false;
   g.errore = "";
   app.innerHTML = `<div class="pannello"><p class="tenue">Collegamento alla partita ${esc(codice)}…</p></div>`;
@@ -154,14 +214,14 @@ async function unisciti(modo, codice) {
     g.trasporto = modo === "online" ? await uniscitiWebRTC(codice) : uniscitiLocale(codice);
   } catch (e) {
     g.errore = e.message;
-    return menu();
+    return menuMulti();
   }
   let benvenuto = false;
   g.trasporto.suMessaggio((m) => {
     if (m.tipo === "benvenuto") {
       benvenuto = true;
       g.ruolo = m.ruolo;
-      statoRete.textContent = `Collegato · ${NOME_RUOLO[g.ruolo]}`;
+      reteInfo(`Collegato · ${NOME_RUOLO[g.ruolo]}`);
     } else if (m.tipo === "vista") {
       mostraVista(m.vista);
     } else if (m.tipo === "errore") {
@@ -169,7 +229,7 @@ async function unisciti(modo, codice) {
       if (g.vista) mostraVista(g.vista);
     }
   });
-  g.trasporto.suChiusura(() => { statoRete.textContent = "Host disconnesso"; });
+  g.trasporto.suChiusura(() => reteInfo("Host disconnesso"));
   // In rete locale l'host potrebbe non essere ancora in ascolto: si riprova finché risponde.
   const saluta = () => { if (!benvenuto) { g.trasporto.invia({ tipo: "ciao" }); setTimeout(saluta, 2000); } };
   saluta();
@@ -183,7 +243,7 @@ function avviaIA() {
   g.memoriaIA = {};
   const ruoloIA = ALTRO[g.ruolo];
   const nomeLivello = LIVELLI.find((l) => l.id === g.livello).nome;
-  statoRete.textContent = `Contro il computer · ${nomeLivello}`;
+  imposta("solo", `<span class="badge badge-solo">Single player</span> ${NOME_RUOLO[g.ruolo]} contro il computer · <strong>${esc(nomeLivello)}</strong>`);
   g.arbitro = new Arbitro(g.dati, {
     [g.ruolo]: (v) => mostraVista(v),
     [ruoloIA]: () => programmaIA(ruoloIA),
@@ -213,6 +273,7 @@ function programmaIA(ruoloIA) {
 }
 
 function avviaUnPc() {
+  imposta("multi", `<span class="badge badge-multi">Multiplayer</span> Stesso PC`);
   g.modo = "unpc";
   g.host = true;
   g.errore = "";
@@ -417,14 +478,21 @@ function markdownInHtml(md) {
 
 function renderFine(v) {
   const classe = v.vincitore === "red" ? "vincitore-red" : "vincitore-blu";
+  const solo = g.modo === "ia";
+  const titolo = solo
+    ? (v.vincitore === g.ruolo ? "Hai vinto!" : "Ha vinto il computer")
+    : `Vince il ${NOME_RUOLO[v.vincitore]}`;
+  const livello = solo ? LIVELLI.find((l) => l.id === g.livello).nome : "";
   app.innerHTML = `
     <div class="pannello" style="text-align:center">
-      <h2 class="${classe}">Vince il ${NOME_RUOLO[v.vincitore]}</h2>
+      ${solo ? `<p class="tenue">Single player · ${NOME_RUOLO[g.ruolo]} contro il computer (${esc(livello)})</p>` : ""}
+      <h2 class="${classe}">${titolo}</h2>
       <p>${esc(v.motivo)}</p>
       <div class="riga no-stampa" style="justify-content:center">
         <button data-az="scarica">Scarica il report (.md)</button>
         <button data-az="stampa">Stampa o salva in PDF</button>
         ${g.host ? `<button class="primario" data-az="rivincita">Rivincita</button>` : ""}
+        ${solo ? `<button data-az="vai-solo">Cambia difficoltà</button>` : ""}
         <button data-az="menu">Menu</button>
       </div>
     </div>
@@ -438,14 +506,17 @@ app.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const az = b.dataset.az;
   const v = b.dataset.v;
-  if (az === "ruolo") { g.sceltaRuolo = v; menu(); }
+  if (az === "ruolo") { g.sceltaRuolo = v; g.schermata === "solo" ? menuSolo() : menuMulti(); }
+  else if (az === "vai-solo") { g.errore = ""; menuSolo(); }
+  else if (az === "vai-multi") { g.errore = ""; menuMulti(); }
+  else if (az === "livello") { g.livello = v; menuSolo(); }
   else if (az === "ospita-online") ospita("online");
   else if (az === "ospita-locale") ospita("locale");
   else if (az === "unisciti-online") unisciti("online", document.getElementById("codice-online").value);
   else if (az === "unisciti-locale") unisciti("locale", document.getElementById("codice-locale").value);
   else if (az === "unpc") avviaUnPc();
   else if (az === "menu") { if (g.trasporto) g.trasporto.chiudi(); g.trasporto = null; menu(); }
-  else if (az === "ia") { g.livello = document.getElementById("livello-ia").value; avviaIA(); }
+  else if (az === "ia") avviaIA();
   else if (az === "mostra-turno") mostraVista(g.viste[g.attivo]);
   else if (az === "missione") inviaAzione({ tipo: "missione", id: v });
   else if (az === "tecnica") inviaAzione({ tipo: "mossa", mossa: { tipo: "tecnica", id: v } });
@@ -469,7 +540,6 @@ app.addEventListener("click", (e) => {
 });
 
 app.addEventListener("change", (e) => {
-  if (e.target.id === "livello-ia") { g.livello = e.target.value; return menu(); }
   const s = e.target.closest("[data-sel]");
   if (!s) return;
   g.selezione[s.dataset.sel] = s.value ? Number(s.value) : null;

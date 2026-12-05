@@ -90,3 +90,38 @@ th { background: #222d3a; }
   th { background: #eee; }
   th, td { border-color: #999; }
 }
+
+/* ---------- Menu e temi: single player e multiplayer ---------- */
+:root { --solo: #a371f7; --multi: #2bb3a3; }
+
+.intro { text-align: center; margin: 24px 0 28px; }
+.intro h1 { font-size: 2rem; }
+.griglia.grandi { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.griglia.quattro { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+.modalita { text-align: left; padding: 28px; border-radius: 14px; min-height: 180px; border-width: 2px; }
+.modalita strong { display: block; font-size: 1.35rem; margin: 12px 0 6px; }
+.modalita-solo { border-color: var(--solo); background: linear-gradient(160deg, rgba(163, 113, 247, 0.18), transparent 70%), var(--pannello); }
+.modalita-multi { border-color: var(--multi); background: linear-gradient(160deg, rgba(43, 179, 163, 0.18), transparent 70%), var(--pannello); }
+.modalita:hover { transform: translateY(-2px); }
+
+.badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 99px; color: #fff; }
+.badge-solo { background: var(--solo); }
+.badge-multi { background: var(--multi); }
+
+.indietro { background: transparent; border-color: transparent; color: var(--tenue); padding-left: 0; margin-bottom: 8px; }
+button.grande { padding: 14px 22px; font-size: 1.05rem; }
+
+body[data-tema="solo"] .pannello { border-top: 3px solid var(--solo); }
+body[data-tema="multi"] .pannello { border-top: 3px solid var(--multi); }
+body[data-tema="solo"] button.primario { background: var(--solo); border-color: var(--solo); }
+body[data-tema="multi"] button.primario { background: var(--multi); border-color: var(--multi); }
+body[data-tema="solo"] .testata { border-bottom-color: var(--solo); }
+body[data-tema="multi"] .testata { border-bottom-color: var(--multi); }
+
+.livello .pallini { display: block; letter-spacing: 3px; margin-bottom: 4px; }
+.livello-facile .pallini { color: var(--ok); }
+.livello-intermedio .pallini { color: var(--avviso); }
+.livello-difficile .pallini { color: #f0883e; }
+.livello-impossibile .pallini { color: var(--red); }
+.scelta.livello.selezionata { border-color: var(--solo); box-shadow: 0 0 0 1px var(--solo) inset; }
