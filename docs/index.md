@@ -1,0 +1,29 @@
+# BrokenChain — Operazione Catena Spezzata
+
+> *Non serve un hacker geniale. Basta una mail aperta, un browser non aggiornato e un backup nel posto sbagliato.*
+
+Un attacco informatico non colpisce mai un'azienda sola: colpisce un **ecosistema**. Questo caso di
+studio simula un attacco che parte da una scuola di formazione, risale il fornitore del gestionale e
+arriva a un impianto industriale, e mostra in quale fase e con quale controllo la catena si poteva spezzare.
+
+```mermaid
+flowchart LR
+  A[Fin-Edu Academy<br/>e-learning] -->|fornitore/cliente| B[GestioPro ERP<br/>gestionale]
+  B -->|fornitore/cliente| C[PetroNova Refining<br/>impianto OT]
+```
+
+## Cosa trovi in questo sito
+
+| Sezione | Contenuto |
+|---------|-----------|
+| [Scenario](scenario/index.md) | Le tre aziende fittizie e i casi reali che le ispirano |
+| [Teoria](teoria/index.md) | Pattern di attacco, MITRE ATT&CK, Kill Chain, difesa in profondità |
+| [Kill Chain](kill-chain/index.md) | Ogni fase con pattern, tecnica, strumenti e controlli |
+| [Difesa](difesa/index.md) | Detection (SOC), Prevention (CSIRT), Response (Support Unit) |
+| [Laboratorio](laboratorio/index.md) | Regole di ingaggio e setup del laboratorio isolato |
+| [Gioco](gioco/index.md) | Red Team vs Blue Team, giocabile da due PC |
+| [Report](report/index.md) | Ordine cronologico degli eventi della Kill Chain |
+| [Sviluppo](sviluppo/index.md) | Diario del progetto e registro delle decisioni |
+
+!!! warning "Solo a scopo didattico"
+    Aziende, persone e dati sono fittizi. Ogni prova tecnica si svolge in un laboratorio isolato.
