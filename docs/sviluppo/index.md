@@ -13,3 +13,5 @@
 | 2026-12-05 | PeerJS incluso nella repository invece che da CDN | Il gioco non dipende da un CDN esterno; resta solo il server pubblico di PeerJS per far incontrare i due browser |
 | 2026-12-05 | Server locale Python senza dipendenze, solo ripetitore di messaggi | Piano B per reti senza Internet o con peer-to-peer bloccato; nessuna installazione oltre a Python |
 | 2026-12-05 | Controlli preventivi efficaci al 50%, Response che arretra il Red al massimo di 2 fasi, 16 turni | Con questi valori, nelle simulazioni (`tools/simula_bilanciamento.mjs`) il Red vince circa metà delle partite contro un Blue che ragiona e quasi sempre contro uno che gioca a caso |
+| 2026-12-05 | Modalità single player contro il computer, 4 livelli per ciascun ruolo | Permette di provare il caso di studio da soli e mostra, con il livello Impossibile, quanto conta l'informazione nella difesa |
+| 2026-12-05 | Il livello Impossibile bara in modo dichiarato | Senza informazioni nascoste il computer non riesce a essere molto più forte di un buon giocatore: le regole lasciano poche leve al Red |

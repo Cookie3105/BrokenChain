@@ -1,5 +1,6 @@
 // Interfaccia del gioco BrokenChain.
 import { Arbitro } from "./engine/arbitro.js";
+import { LIVELLI, missioneRed, mossaRed, mossaBlu } from "./engine/ia.js";
 import {
   nuovoCodice, ospitaWebRTC, uniscitiWebRTC, serverLocaleDisponibile, ospitaLocale, uniscitiLocale,
 } from "./net/trasporti.js";
@@ -21,6 +22,8 @@ const g = {
   errore: "",
   selezione: { turno: 0, prevenzione: null, monitora: null, risposta: null },
   sceltaRuolo: "red",
+  livello: "intermedio",
+  memoriaIA: {},
 };
 
 const ALTRO = { red: "blu", blu: "red" };
@@ -50,6 +53,7 @@ async function avvio() {
 
 function menu() {
   g.modo = null;
+  g.arbitro = null;
   statoRete.textContent = "";
   const locale = g.locale
     ? `<p>Il server locale è attivo su questo indirizzo.</p>
@@ -76,7 +80,16 @@ function menu() {
         ${locale}
       </div>
       <div class="pannello">
-        <h3>Un solo PC</h3>
+        <h3>Contro il computer</h3>
+        <p>Giochi da solo con il ruolo scelto sopra; il computer prende l'altro.</p>
+        <div class="riga">
+          <select id="livello-ia" aria-label="Livello">${LIVELLI.map((l) => `<option value="${l.id}" ${g.livello === l.id ? "selected" : ""}>${l.nome}</option>`).join("")}</select>
+          <button class="primario" data-az="ia">Inizia</button>
+        </div>
+        <p class="tenue" style="margin-top:8px">${esc(LIVELLI.find((l) => l.id === g.livello).descrizione)}</p>
+      </div>
+      <div class="pannello">
+        <h3>Un solo PC, due giocatori</h3>
         <p>Si gioca a turno davanti allo stesso schermo, senza guardare le mosse dell'altro.</p>
         <button data-az="unpc">Inizia</button>
       </div>
@@ -160,6 +173,43 @@ async function unisciti(modo, codice) {
   // In rete locale l'host potrebbe non essere ancora in ascolto: si riprova finché risponde.
   const saluta = () => { if (!benvenuto) { g.trasporto.invia({ tipo: "ciao" }); setTimeout(saluta, 2000); } };
   saluta();
+}
+
+function avviaIA() {
+  g.modo = "ia";
+  g.host = true;
+  g.ruolo = g.sceltaRuolo;
+  g.errore = "";
+  g.memoriaIA = {};
+  const ruoloIA = ALTRO[g.ruolo];
+  const nomeLivello = LIVELLI.find((l) => l.id === g.livello).nome;
+  statoRete.textContent = `Contro il computer · ${nomeLivello}`;
+  g.arbitro = new Arbitro(g.dati, {
+    [g.ruolo]: (v) => mostraVista(v),
+    [ruoloIA]: () => programmaIA(ruoloIA),
+  });
+  g.arbitro.pubblica();
+}
+
+// Il computer muove poco dopo ogni aggiornamento, così l'interfaccia resta leggibile.
+function programmaIA(ruoloIA) {
+  setTimeout(() => {
+    if (g.modo !== "ia") return;
+    const stato = g.arbitro.stato;
+    if (!stato) {
+      g.memoriaIA = {};
+      if (ruoloIA === "red") g.arbitro.ricevi("red", { tipo: "missione", id: missioneRed(g.dati, g.livello) });
+      return;
+    }
+    if (stato.finita || stato.mosse[ruoloIA] !== null) return;
+    // Il Red "Impossibile" bara: aspetta la mossa del Blue e la legge prima di decidere.
+    if (ruoloIA === "red" && g.livello === "impossibile" && stato.mosse.blu === null) return;
+    const mossa = ruoloIA === "red"
+      ? mossaRed(g.dati, stato, g.livello, g.memoriaIA)
+      : mossaBlu(g.dati, stato, g.livello, g.memoriaIA);
+    const errore = g.arbitro.ricevi(ruoloIA, { tipo: "mossa", mossa });
+    if (errore) console.error("Mossa del computer rifiutata:", errore, mossa);
+  }, 450);
 }
 
 function avviaUnPc() {
@@ -254,7 +304,7 @@ function esitiHtml(v) {
 
 function attesaHtml(v) {
   return v.hoGiocato
-    ? `<div class="pannello"><p>Mossa inviata. In attesa del ${NOME_RUOLO[ALTRO[v.ruolo]]}…</p></div>`
+    ? `<div class="pannello"><p>Mossa inviata. In attesa del ${NOME_RUOLO[ALTRO[v.ruolo]]}${g.modo === "ia" ? " (computer)" : ""}…</p></div>`
     : "";
 }
 
@@ -304,7 +354,7 @@ function renderBlu(v) {
   const catena = catenaHtml((f) => {
     const controllo = v.controlli.find((c) => c.fase === f.numero);
     const allerte = v.allerte.filter((a) => a.tipo === "confermata" && a.fase === f.numero && !a.gestita).length;
-    const segni = [controllo ? `difesa fino al t.${controllo.scade}` : "", allerte ? `${allerte} allerte` : ""].filter(Boolean).join(" · ");
+    const segni = [controllo ? `difesa fino al t.${controllo.scade}` : "", allerte ? `${allerte} ${allerte === 1 ? "allerta" : "allerte"}` : ""].filter(Boolean).join(" · ");
     return `<div class="anello ${controllo ? "protetto" : ""}"><span class="num">${f.numero}</span>${esc(f.nome)}<span class="segni">${segni}</span></div>`;
   });
   const allerte = v.allerte.slice().reverse().map((a) => {
@@ -374,7 +424,8 @@ function renderFine(v) {
       <div class="riga no-stampa" style="justify-content:center">
         <button data-az="scarica">Scarica il report (.md)</button>
         <button data-az="stampa">Stampa o salva in PDF</button>
-        ${g.host ? `<button class="primario" data-az="rivincita">Nuova partita</button>` : ""}
+        ${g.host ? `<button class="primario" data-az="rivincita">Rivincita</button>` : ""}
+        <button data-az="menu">Menu</button>
       </div>
     </div>
     <div class="pannello">${markdownInHtml(v.report)}</div>`;
@@ -393,6 +444,8 @@ app.addEventListener("click", (e) => {
   else if (az === "unisciti-online") unisciti("online", document.getElementById("codice-online").value);
   else if (az === "unisciti-locale") unisciti("locale", document.getElementById("codice-locale").value);
   else if (az === "unpc") avviaUnPc();
+  else if (az === "menu") { if (g.trasporto) g.trasporto.chiudi(); g.trasporto = null; menu(); }
+  else if (az === "ia") { g.livello = document.getElementById("livello-ia").value; avviaIA(); }
   else if (az === "mostra-turno") mostraVista(g.viste[g.attivo]);
   else if (az === "missione") inviaAzione({ tipo: "missione", id: v });
   else if (az === "tecnica") inviaAzione({ tipo: "mossa", mossa: { tipo: "tecnica", id: v } });
@@ -416,6 +469,7 @@ app.addEventListener("click", (e) => {
 });
 
 app.addEventListener("change", (e) => {
+  if (e.target.id === "livello-ia") { g.livello = e.target.value; return menu(); }
   const s = e.target.closest("[data-sel]");
   if (!s) return;
   g.selezione[s.dataset.sel] = s.value ? Number(s.value) : null;
