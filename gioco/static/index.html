@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operazione Catena Spezzata</title>
+<style>
+  :root { --bg:#0f1419; --pan:#1a2129; --bordo:#2c3640; --testo:#e6e9ec; --tenue:#8b96a1;
+          --red:#e5534b; --blue:#4c8ed9; --ok:#57ab5a; --warn:#d4a72c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--testo); }
+  header { padding:14px 20px; border-bottom:1px solid var(--bordo); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; letter-spacing:.5px; }
+  .badge { padding:3px 10px; border-radius:12px; font-size:13px; font-weight:600; }
+  .b-red { background:var(--red); } .b-blue { background:var(--blue); }
+  main { padding:20px; max-width:1200px; margin:0 auto; }
+  .pannello { background:var(--pan); border:1px solid var(--bordo); border-radius:8px; padding:16px; margin-bottom:16px; }
+  .pannello h2 { margin:0 0 12px; font-size:14px; color:var(--tenue); text-transform:uppercase; letter-spacing:.8px; }
+  button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--bordo); background:#26303a; color:var(--testo); cursor:pointer; }
+  button:hover:not(:disabled) { background:#313d49; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.red { background:var(--red); border-color:var(--red); } button.blue { background:var(--blue); border-color:var(--blue); }
+  select { font:inherit; padding:7px; border-radius:6px; background:#26303a; color:var(--testo); border:1px solid var(--bordo); }
+  .catena { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .azienda { border:2px solid var(--bordo); border-radius:8px; padding:12px; text-align:center; position:relative; }
+  .azienda.qui { border-color:var(--red); box-shadow:0 0 0 3px rgba(229,83,75,.2); }
+  .azienda.target { outline:2px dashed var(--warn); outline-offset:3px; }
+  .azienda small { color:var(--tenue); display:block; margin-top:4px; }
+  .barra { height:14px; background:#26303a; border-radius:7px; overflow:hidden; }
+  .barra > div { height:100%; background:linear-gradient(90deg,var(--warn),var(--red)); transition:width .4s; }
+  .riga { display:flex; gap:20px; flex-wrap:wrap; align-items:center; }
+  .mano { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; }
+  .carta { border:1px solid var(--bordo); border-radius:8px; padding:10px; background:#212a33; cursor:pointer; display:flex; flex-direction:column; gap:4px; min-height:140px; }
+  .carta.sel { border-color:var(--testo); box-shadow:0 0 0 2px var(--testo); }
+  .carta.no { opacity:.5; }
+  .carta .tit { font-weight:600; }
+  .carta .mitre { font-family:ui-monospace,monospace; font-size:12px; color:var(--warn); }
+  .carta .fase { font-size:11px; text-transform:uppercase; color:var(--tenue); }
+  .carta .desc { font-size:12px; color:var(--tenue); flex:1; }
+  .carta .motivo { font-size:11px; color:var(--red); }
+  .azioni { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .log { font-size:13px; max-height:260px; overflow:auto; line-height:1.6; }
+  .log div { border-bottom:1px solid #222b34; padding:2px 0; }
+  .chip { display:inline-block; padding:3px 8px; margin:2px; border-radius:10px; background:#1f3550; color:#bcd6f5; font-size:12px; }
+  .errore { color:var(--red); min-height:20px; margin-top:8px; }
+  .griglia2 { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+  @media (max-width:800px){ .griglia2,.catena { grid-template-columns:1fr; } }
+  .fine { font-size:22px; font-weight:700; text-align:center; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OPERAZIONE CATENA SPEZZATA <span style="color:var(--tenue);font-weight:400">· Red Team vs Blue Team</span></h1>
+  <div id="chi"></div>
+</header>
+<main id="app">Caricamento…</main>
+
+<script>
+let token = sessionStorage.getItem("cs_token");
+let stato = null, selezione = null, errore = "";
+
+async function api(percorso, corpo) {
+  const r = await fetch(percorso, corpo ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)} : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.errore || "Errore");
+  return j;
+}
+
+async function aggiorna() {
+  try {
+    const s = await api("/api/stato?token=" + encodeURIComponent(token || ""));
+    if (token && !s.ruolo) { token = null; sessionStorage.removeItem("cs_token"); }
+    const cambiato = JSON.stringify(s) !== JSON.stringify(stato);
+    stato = s;
+    if (cambiato) disegna();
+  } catch (e) { /* server non raggiungibile: riprova al prossimo giro */ }
+}
+
+async function azione(fn) {
+  try { errore = ""; await fn(); } catch (e) { errore = e.message; }
+  await aggiorna(); disegna();
+}
+
+const unisciti = ruolo => azione(async () => {
+  const j = await api("/api/unisciti", {ruolo}); token = j.token; sessionStorage.setItem("cs_token", token);
+});
+const setup = () => azione(() => api("/api/setup", {token, vettore:val("vettore"), missione:val("missione")}));
+const gioca = tipo => azione(async () => { await api("/api/gioca", {token, azione:tipo, indice:selezione ?? -1}); selezione = null; });
+const nuova = () => azione(async () => {
+  await api("/api/nuova", {}); token = null; sessionStorage.removeItem("cs_token");
+});
+const val = id => document.getElementById(id).value;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function disegna() {
+  const app = document.getElementById("app");
+  const s = stato;
+  document.getElementById("chi").innerHTML = s && s.ruolo
+    ? `<span class="badge b-${s.ruolo}">${s.ruolo === "red" ? "RED TEAM" : "BLUE TEAM"}</span>` : "";
+  if (!s) { app.textContent = "Server non raggiungibile."; return; }
+
+  if (!s.ruolo) {
+    const occ = r => s.collegati.includes(r);
+    app.innerHTML = `
+      <div class="pannello">
+        <h2>Scegli la squadra</h2>
+        <p>Un PC fa da host (avvia <code>server.py</code>); l'altro apre l'indirizzo che il server stampa all'avvio.</p>
+        <div class="azioni">
+          <button class="red" ${occ("red")?"disabled":""} onclick="unisciti('red')">Red Team${occ("red")?" (occupato)":""}</button>
+          <button class="blue" ${occ("blue")?"disabled":""} onclick="unisciti('blue')">Blue Team${occ("blue")?" (occupato)":""}</button>
+        </div>
+        <p style="color:var(--tenue);font-size:13px">Se una partita è rimasta bloccata: <button onclick="nuova()">Nuova partita</button></p>
+        <div class="errore">${esc(errore)}</div>
+      </div>`;
+    return;
+  }
+
+  if (s.fase === "lobby") {
+    app.innerHTML = `<div class="pannello"><h2>In attesa</h2>In attesa dell'altra squadra… (collegati: ${s.collegati.join(", ")})</div>`;
+    return;
+  }
+
+  if (s.fase === "setup") {
+    if (s.ruolo === "blue") {
+      app.innerHTML = `<div class="pannello"><h2>Preparazione</h2>Il Red Team sta scegliendo il vettore d'ingresso e la missione segreta…</div>`;
+      return;
+    }
+    app.innerHTML = `
+      <div class="pannello">
+        <h2>Pianifica l'attacco</h2>
+        <div class="riga">
+          <label>Vettore d'ingresso<br><select id="vettore">${s.vettori.map(v => `<option value="${v.id}">${esc(s.aziende[v.azienda])} · ${esc(v.nome)} (${esc(v.mitre)})</option>`).join("")}</select></label>
+          <label>Missione segreta<br><select id="missione"><option value="casuale">Pesca una carta a caso</option>${s.missioni.map(m => `<option value="${m.id}">${esc(m.nome)} · ${esc(s.aziende[m.azienda])} (${esc(m.mitre)})</option>`).join("")}</select></label>
+        </div>
+        <p style="color:var(--tenue);font-size:13px">Lungo la catena si va solo avanti (Fin-Edu → GestioPro → PetroNova): l'ingresso deve stare prima o sulla stessa azienda della missione.</p>
+        <div class="azioni"><button class="red" onclick="setup()">Inizia l'operazione</button></div>
+        <div class="errore">${esc(errore)}</div>
+      </div>`;
+    return;
+  }
+
+  const target = s.missione ? s.missione.azienda : -1;
+  const pct = Math.min(100, 100 * s.rilevamento / s.soglia);
+  let html = "";
+  if (s.fase === "fine") {
+    const vinto = s.vincitore === s.ruolo;
+    html += `<div class="pannello fine" style="color:${vinto?"var(--ok)":"var(--red)"}">${vinto?"VITTORIA":"SCONFITTA"} · ${esc(s.motivo)}
+             <div style="margin-top:12px"><button onclick="nuova()">Nuova partita</button></div></div>`;
+  }
+  html += `
+    <div class="pannello">
+      <h2>La catena di fiducia</h2>
+      <div class="catena">${s.aziende.map((a,i) => `
+        <div class="azienda ${s.azienda===i?"qui":""} ${target===i?"target":""}">
+          <b>${esc(a)}</b>
+          <small>${s.azienda===i ? "🔴 Red è qui" + (s.persistenza ? " · persistenza" : "") : (s.azienda!==null && i < s.azienda ? "compromessa" : "—")}${target===i ? " · 🎯 bersaglio" : ""}</small>
+        </div>`).join("")}</div>
+      <div class="riga" style="margin-top:14px">
+        <div style="flex:1;min-width:220px">Rilevamento ${s.rilevamento}/${s.soglia}<div class="barra"><div style="width:${pct}%"></div></div></div>
+        <div>Turno <b>${s.turno}</b>/${s.turni_max}</div>
+        <div>Ingresso: <b>${esc(s.vettore)}</b></div>
+        ${s.missione ? `<div>Missione: <b>${esc(s.missione.nome)}</b></div>` : `<div>Missione: <i>sconosciuta</i></div>`}
+      </div>
+      <div style="margin-top:10px">Difese attive: ${s.difese_attive.length ? s.difese_attive.map(d => `<span class="chip">${esc(d.nome)} · ${d.turni}t</span>`).join("") : "<i style='color:var(--tenue)'>nessuna</i>"}</div>
+    </div>
+    <div class="griglia2">
+      <div class="pannello">
+        <h2>La tua mano ${s.ho_giocato ? "· hai giocato, attendi l'avversario" : (s.avversario_ha_giocato ? "· l'avversario ha già giocato" : "")}</h2>
+        <div class="mano">${s.mano.map(c => `
+          <div class="carta ${selezione===c.indice?"sel":""} ${c.blocco?"no":""}" onclick="selezione=${c.indice};disegna()">
+            <span class="fase">${esc(c.fase || ("difesa · " + c.tag))}</span>
+            <span class="tit">${esc(c.nome)}</span>
+            <span class="mitre">${esc(c.mitre || c.mitigazione)}</span>
+            <span class="desc">${esc(c.desc || "")}${c.rumore!==undefined ? `<br>Rumore: ${c.rumore}` : ""}${c.tag && s.ruolo==="red" ? ` · bloccata da: ${esc(c.tag)}` : ""}</span>
+            ${c.blocco ? `<span class="motivo">${esc(c.blocco)}</span>` : ""}
+          </div>`).join("")}</div>
+        <div class="azioni">
+          <button class="${s.ruolo}" ${s.fase!=="gioco"||s.ho_giocato||selezione===null?"disabled":""} onclick="gioca('gioca')">Gioca la carta</button>
+          <button ${s.fase!=="gioco"||s.ho_giocato||selezione===null?"disabled":""} onclick="gioca('scarta')">Scarta e pesca</button>
+          <button ${s.fase!=="gioco"||s.ho_giocato?"disabled":""} onclick="gioca('passa')">Passa</button>
+        </div>
+        <div class="errore">${esc(errore)}</div>
+      </div>
+      <div class="pannello">
+        <h2>Registro eventi</h2>
+        <div class="log" id="log">${s.log.map(l => `<div>${esc(l)}</div>`).join("")}</div>
+      </div>
+    </div>`;
+  app.innerHTML = html;
+  const log = document.getElementById("log"); if (log) log.scrollTop = log.scrollHeight;
+}
+
+aggiorna();
+setInterval(aggiorna, 1000);
+</script>
+</body>
+</html>
