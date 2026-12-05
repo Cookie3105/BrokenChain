@@ -21,7 +21,7 @@ flowchart LR
 | [Kill Chain](kill-chain/index.md) | Ogni fase con pattern, tecnica, strumenti e controlli |
 | [Difesa](difesa/index.md) | Detection (SOC), Prevention (CSIRT), Response (Support Unit) |
 | [Laboratorio](laboratorio/index.md) | Regole di ingaggio e setup del laboratorio isolato |
-| [Gioco](gioco/index.md) | Red Team vs Blue Team, giocabile da due PC |
+| [Gioco](gioco/index.md) | Red Team vs Blue Team, giocabile da due PC · [gioca subito](gioca/) |
 | [Report](report/index.md) | Ordine cronologico degli eventi della Kill Chain |
 | [Sviluppo](sviluppo/index.md) | Diario del progetto e registro delle decisioni |
 

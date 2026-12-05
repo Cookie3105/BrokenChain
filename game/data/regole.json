@@ -1,0 +1,119 @@
+{
+  "turni_massimi": 16,
+  "prevenzione": {
+    "durata_turni": 3,
+    "massimo_attivi": 2,
+    "efficacia": 0.5
+  },
+  "risposta": {
+    "arretramento_massimo": 2,
+    "recupero_turni": 1
+  },
+  "rilevamento": {
+    "probabilita_per_rumore": 0.2,
+    "falso_positivo": 0.2
+  },
+  "cancella_tracce": {
+    "usi": 2,
+    "tecnica": {
+      "id": "T1070",
+      "nome": "Indicator Removal"
+    }
+  },
+  "rumore": {
+    "T1595": 2,
+    "T1589": 1,
+    "T1046": 2,
+    "T1587.001": 1,
+    "T1588": 1,
+    "T1566.002": 2,
+    "T1189": 1,
+    "T1203": 2,
+    "T1059": 3,
+    "T1053.005": 2,
+    "T1078": 1,
+    "T1071.001": 1
+  },
+  "missioni": [
+    {
+      "id": "impianto",
+      "nome": "Impatto sull'impianto di PetroNova",
+      "azienda": "petronova",
+      "descrizione": "Risalire la catena fino all'impianto e manipolare un controllore.",
+      "passi": [
+        {
+          "id": "T1195.002",
+          "nome": "Compromise Software Supply Chain",
+          "rumore": 2,
+          "testo": "Con l'accesso fidato a GestioPro (T1199) il Red inserisce codice nell'aggiornamento distribuito a PetroNova"
+        },
+        {
+          "id": "T0831",
+          "nome": "Manipulation of Control",
+          "rumore": 3,
+          "testo": "Alterazione dei valori del controllore simulato di PetroNova"
+        }
+      ]
+    },
+    {
+      "id": "esfiltrazione",
+      "nome": "Esfiltrazione dati via ERP",
+      "azienda": "gestiopro",
+      "descrizione": "Entrare nel gestionale di GestioPro e portare via i dati dei clienti.",
+      "passi": [
+        {
+          "id": "T1190",
+          "nome": "Exploit Public-Facing Application",
+          "rumore": 2,
+          "testo": "Bypass di autenticazione sul gestionale (modello RECON)"
+        },
+        {
+          "id": "T1041",
+          "nome": "Exfiltration Over C2 Channel",
+          "rumore": 2,
+          "testo": "Esfiltrazione dei dati gestionali"
+        }
+      ]
+    },
+    {
+      "id": "ransomware",
+      "nome": "Ransomware con backup cifrato",
+      "azienda": "finedu",
+      "descrizione": "Cifrare i file di Fin-Edu, compreso il backup che sta sulla stessa share.",
+      "passi": [
+        {
+          "id": "T1490",
+          "nome": "Inhibit System Recovery",
+          "rumore": 2,
+          "testo": "Il backup sulla stessa share viene reso inutilizzabile"
+        },
+        {
+          "id": "T1486",
+          "nome": "Data Encrypted for Impact",
+          "rumore": 3,
+          "testo": "Cifratura della file share"
+        }
+      ]
+    },
+    {
+      "id": "mining",
+      "nome": "Cryptomining silenzioso",
+      "azienda": "finedu",
+      "descrizione": "Usare di nascosto la CPU delle postazioni per minare criptovaluta.",
+      "passi": [
+        {
+          "id": "T1496",
+          "nome": "Resource Hijacking",
+          "rumore": 1,
+          "testo": "Avvio del miner sulle postazioni"
+        },
+        {
+          "id": "T1496",
+          "nome": "Resource Hijacking",
+          "rumore": 1,
+          "testo": "Il miner gira per settimane senza essere notato"
+        }
+      ]
+    }
+  ]
+}

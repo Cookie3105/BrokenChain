@@ -9,3 +9,7 @@
 | 2026-12-05 | Un solo file dati `game/data/killchain.json` per sito e gioco | Le pagine della Kill Chain sono generate da quel file (`tools/genera_kill_chain.py`): documentazione e gioco non possono divergere |
 | 2026-12-05 | ID e nomi CAPEC e ATT&CK presi dai dati STIX ufficiali di MITRE | Evita errori di trascrizione e rende ogni riferimento verificabile |
 | 2026-12-05 | Il CSIRT copre la Prevention, la Support Unit la Response | Impostazione del corso; motivata in Teoria › Gestione degli incidenti |
+| 2026-12-05 | Il gioco gira tutto nel browser; l'host fa da arbitro | Funziona su GitHub Pages (solo file statici) e il Blue non riceve mai le informazioni nascoste del Red |
+| 2026-12-05 | PeerJS incluso nella repository invece che da CDN | Il gioco non dipende da un CDN esterno; resta solo il server pubblico di PeerJS per far incontrare i due browser |
+| 2026-12-05 | Server locale Python senza dipendenze, solo ripetitore di messaggi | Piano B per reti senza Internet o con peer-to-peer bloccato; nessuna installazione oltre a Python |
+| 2026-12-05 | Controlli preventivi efficaci al 50%, Response che arretra il Red al massimo di 2 fasi, 16 turni | Con questi valori, nelle simulazioni (`tools/simula_bilanciamento.mjs`) il Red vince circa metà delle partite contro un Blue che ragiona e quasi sempre contro uno che gioca a caso |
