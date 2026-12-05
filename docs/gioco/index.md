@@ -47,13 +47,38 @@ Senza monitoraggio mirato il SOC riceve solo **anomalie generiche**, senza fase,
 Alla fine entrambi vedono il **report cronologico**: ogni turno con fase, tecnica ATT&CK, esito e cosa
 hanno fatto SOC, CSIRT e Support Unit, più le metriche del Blue. Si scarica in Markdown o si salva in PDF.
 
+## Giocare contro il computer
+
+Dalla schermata iniziale si sceglie **Single player**, poi il proprio ruolo (Red o Blue) e la difficoltà del computer. Le schermate del single player sono in viola, quelle del multiplayer in verde acqua.
+
+| Livello | Come gioca il computer |
+|---------|------------------------|
+| Facile | Quasi a caso |
+| Intermedio | Strategia semplice: il Red gioca sempre la tecnica più silenziosa; il Blue stima la posizione del Red dal turno e dall'ultima allerta |
+| Difficile | Ragiona sugli indizi: il Blue aggiorna una stima della posizione del Red con allerte confermate, anomalie e propri interventi; il Red sceglie la missione meno rumorosa e cancella le tracce dopo un blocco |
+| Impossibile | Bara: il Blue conosce la posizione esatta del Red; il Red legge la mossa del Blue prima di decidere e ne conosce controlli e allerte |
+
+I livelli da Facile a Difficile vedono solo ciò che vedrebbe un giocatore umano. Impossibile lo
+dichiara apertamente: serve a mostrare quanto pesa l'**asimmetria informativa** tra attaccante e
+difensore.
+
+Percentuale di partite vinte dal Red quando il computer gioca contro se stesso (1000 partite per casella,
+`node tools/simula_ia.mjs`):
+
+| Red ↓ / Blue → | Facile | Intermedio | Difficile | Impossibile |
+|----------------|--------|------------|-----------|-------------|
+| Facile | 73% | 38% | 14% | 2% |
+| Intermedio | 87% | 48% | 19% | 8% |
+| Difficile | 87% | 52% | 17% | 6% |
+| Impossibile | 91% | 56% | 48% | 17% |
+
 ## Giocare su due PC
 
 | Modo | Come |
 |------|------|
 | **Online (WebRTC)** | Entrambi aprono la pagina del gioco. Uno sceglie il ruolo e *Crea partita*, l'altro inserisce il codice in *Unisciti*. I browser si parlano direttamente; serve Internet solo per farli incontrare |
 | **Rete locale** | Se la rete blocca il peer-to-peer o non c'è Internet: sul PC host `python game/host-server/server.py` (Python 3.8+, nessuna libreria). Entrambi aprono l'indirizzo che stampa e usano *Rete locale* |
-| **Un solo PC** | Si gioca a turno sullo stesso schermo; tra un turno e l'altro compare una schermata di passaggio |
+| **Un solo PC, due giocatori** | Si gioca a turno sullo stesso schermo; tra un turno e l'altro compare una schermata di passaggio |
 
 !!! tip "Se l'altro PC non si collega in rete locale"
     I due PC devono stare sulla stessa rete (stesso Wi-Fi o hotspot del telefono) e il firewall dell'host
