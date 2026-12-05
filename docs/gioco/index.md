@@ -2,6 +2,11 @@
 
 [Apri il gioco](../gioca/){ .md-button .md-button--primary }
 
+!!! tip "Prima partita"
+    Nel gioco il pulsante **Tutorial** (in alto a destra, oppure nella schermata iniziale) apre una guida
+    in nove passi: scenario, turni, Kill Chain, carte del Red, unità e allerte del Blue, risposta e report.
+    Si può aprire anche durante una partita: la partita resta dov'era.
+
 Il **Red Team** percorre le 7 fasi della Cyber Kill Chain fino alla sua missione segreta. Il **Blue Team**
 non vede dove si trova il Red: vede solo le allerte, e ogni turno muove tre unità, una per ciascun
 obiettivo del caso di studio.
@@ -28,6 +33,11 @@ Le due squadre scelgono in segreto e in contemporanea; poi il turno si risolve.
 - **Cancella le tracce** (T1070, 2 usi): elimina l'ultima allerta confermata del Blue.
 - **Resta fermo**.
 
+Ogni carta tecnica mostra l'identificativo ATT&CK, il nome in italiano e in inglese, la tattica e una
+descrizione di due righe di che cosa fa l'attacco. Allo stesso modo, quando il Blue sceglie una fase per
+un'unità, sotto compare il controllo che verrà usato con la sua descrizione. Tutte le descrizioni sono
+raccolte nelle [schede di attacchi e difese](../kill-chain/glossario.md).
+
 **Blue Team**, tre azioni:
 
 | Unità | Azione | Effetto |
@@ -49,7 +59,7 @@ hanno fatto SOC, CSIRT e Support Unit, più le metriche del Blue. Si scarica in 
 
 ## Giocare contro il computer
 
-Dalla schermata iniziale si sceglie **Single player**, poi il proprio ruolo (Red o Blue) e la difficoltà del computer. Le schermate del single player sono in viola, quelle del multiplayer in verde acqua.
+Dalla schermata iniziale si sceglie **Single player**, poi il proprio ruolo (Red o Blue) e la difficoltà del computer. Le schermate del single player hanno l'accento verde lime, quelle del multiplayer ciano.
 
 | Livello | Come gioca il computer |
 |---------|------------------------|

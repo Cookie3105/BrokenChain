@@ -8,13 +8,27 @@
 
 L'impiegata apre il link: il browser non aggiornato viene sfruttato e il Red ottiene l'esecuzione di codice sulla sua postazione.
 
-## Pattern di attacco e tecniche
+## Pattern di attacco
 
-| Tipo | Riferimento |
-|------|-------------|
-| Pattern CAPEC | [CAPEC-98](https://capec.mitre.org/data/definitions/98.html) Phishing |
-| Tecnica ATT&CK | [T1203](https://attack.mitre.org/techniques/T1203/) Exploitation for Client Execution |
-| Tecnica ATT&CK | [T1059](https://attack.mitre.org/techniques/T1059/) Command and Scripting Interpreter |
+### [CAPEC-98](https://capec.mitre.org/data/definitions/98.html) Phishing
+
+Pattern CAPEC
+
+L'attaccante si finge una fonte affidabile (banca, collega, servizio interno) per indurre la vittima a cliccare un link, aprire un allegato o consegnare credenziali. Colpisce le persone prima della tecnologia.
+
+## Tecniche ATT&CK
+
+### [T1203](https://attack.mitre.org/techniques/T1203/) Exploitation for Client Execution
+
+*Sfruttamento di un programma dell'utente* · Tattica ATT&CK: Execution
+
+L'attaccante sfrutta una vulnerabilità di un programma usato dalla vittima (browser, lettore PDF, suite d'ufficio) per far eseguire il proprio codice. È il passaggio da «la vittima ha aperto il link» a «l'attaccante controlla il PC».
+
+### [T1059](https://attack.mitre.org/techniques/T1059/) Command and Scripting Interpreter
+
+*Interprete di comandi e script* · Tattica ATT&CK: Execution
+
+L'attaccante usa interpreti già presenti nel sistema, come PowerShell, cmd o bash, per lanciare comandi e script. Sono strumenti legittimi, quindi l'attività si confonde con quella degli amministratori.
 
 **Strumenti usati in laboratorio:** Metasploit, DVWA.
 
@@ -22,12 +36,24 @@ L'impiegata apre il link: il browser non aggiornato viene sfruttato e il Red ott
 
 ### Detection (SOC)
 
-**Processi anomali** — *Sysmon, Wazuh*. Alert quando il browser avvia una shell o un interprete di comandi.
+**Processi anomali** — *Sysmon, Wazuh*
+
+Sysmon registra quali processi vengono avviati e da quale programma; Wazuh correla questi eventi e genera allerte. Un browser che lancia una shell è il segno tipico di uno sfruttamento riuscito.
+
+*Nello scenario.* Alert quando il browser avvia una shell o un interprete di comandi.
 
 ### Prevention (CSIRT)
 
-**Patch management** — *Aggiornamenti automatici, OpenVAS*. Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine.
+**Patch management** — *Aggiornamenti automatici, OpenVAS*
+
+Consiste nell'installare con regolarità e in tempi brevi gli aggiornamenti di sicurezza di sistemi e applicazioni. Chiude le vulnerabilità note prima che qualcuno le sfrutti.
+
+*Nello scenario.* Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine.
 
 ### Response (Support Unit)
 
-**Isolamento dell'host** — *Wazuh active response*. Staccare la postazione dalla rete mantenendo le prove per l'analisi.
+**Isolamento dell'host** — *Wazuh active response*
+
+La postazione compromessa viene scollegata dalla rete ma resta accesa, per conservare le prove in memoria. L'attaccante perde il controllo della macchina e non può usarla per raggiungere altri sistemi.
+
+*Nello scenario.* Staccare la postazione dalla rete mantenendo le prove per l'analisi.

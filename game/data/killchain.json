@@ -15,9 +15,9 @@
     "petronova": "PetroNova Refining"
   },
   "unita": {
-    "detection": {"sigla": "SOC", "nome": "Detection", "compito": "Vedere l'attacco: raccogliere log, correlarli e generare alert affidabili."},
-    "prevention": {"sigla": "CSIRT", "nome": "Prevention", "compito": "Mettere in campo i controlli che spezzano la catena prima che l'attacco arrivi."},
-    "response": {"sigla": "Support Unit", "nome": "Response", "compito": "Contenere, eradicare, ripristinare e comunicare quando l'attacco è in corso."}
+    "detection": {"sigla": "SOC", "nome": "Detection", "compito": "Vedere l'attacco: raccogliere log, correlarli e generare alert affidabili.", "descrizione": "Il Security Operations Center sorveglia l'infrastruttura senza interruzioni: raccoglie log ed eventi in un SIEM, li correla e decide quali sono veri attacchi. Il suo valore si misura in quanto presto se ne accorge (MTTD)."},
+    "prevention": {"sigla": "CSIRT", "nome": "Prevention", "compito": "Mettere in campo i controlli che spezzano la catena prima che l'attacco arrivi.", "descrizione": "Nel caso di studio il CSIRT è l'unità che mette in campo i controlli preventivi: patch, configurazioni sicure, filtri, formazione. Ogni controllo attivo su una fase rende più difficile all'attaccante superarla."},
+    "response": {"sigla": "Support Unit", "nome": "Response", "compito": "Contenere, eradicare, ripristinare e comunicare quando l'attacco è in corso.", "descrizione": "La Support Unit interviene quando l'attacco è in corso: contiene la minaccia, elimina la presenza dell'attaccante, ripristina i sistemi e comunica con clienti e autorità. Segue il ciclo di gestione degli incidenti della NIST SP 800-61."}
   },
   "fasi": [
     {
@@ -38,9 +38,9 @@
       ],
       "strumenti": ["Nmap", "theHarvester", "recon-ng"],
       "controlli": {
-        "detection": [{"nome": "Rilevamento scansioni", "strumento": "Suricata", "dettaglio": "Regole che segnalano molte connessioni verso porte diverse dalla stessa sorgente."}],
-        "prevention": [{"nome": "Riduzione della superficie esposta", "strumento": "Firewall, inventario dei servizi", "dettaglio": "Esporre solo i servizi necessari; non pubblicare elenchi del personale e dei fornitori."}],
-        "response": [{"nome": "Blocco e watchlist", "strumento": "Firewall, Wazuh", "dettaglio": "Bloccare l'IP sorgente e metterlo sotto osservazione per le fasi successive."}]
+        "detection": [{"nome": "Rilevamento scansioni", "strumento": "Suricata", "descrizione": "Un IDS di rete come Suricata confronta il traffico con regole e soglie e segnala chi contatta molte porte o molti host in poco tempo. Trasforma la ricognizione, di solito silenziosa, in un'allerta.", "dettaglio": "Regole che segnalano molte connessioni verso porte diverse dalla stessa sorgente."}],
+        "prevention": [{"nome": "Riduzione della superficie esposta", "strumento": "Firewall, inventario dei servizi", "descrizione": "Meno servizi e informazioni sono visibili dall'esterno, meno appigli trova l'attaccante. Si chiudono le porte inutili, si tiene un inventario dei servizi e si evita di pubblicare dati sul personale.", "dettaglio": "Esporre solo i servizi necessari; non pubblicare elenchi del personale e dei fornitori."}],
+        "response": [{"nome": "Blocco e watchlist", "strumento": "Firewall, Wazuh", "descrizione": "L'indirizzo che ha eseguito la scansione viene bloccato sul firewall e inserito in una lista di osservazione. Se ricompare nelle fasi successive, il SOC lo riconosce subito.", "dettaglio": "Bloccare l'IP sorgente e metterlo sotto osservazione per le fasi successive."}]
       }
     },
     {
@@ -59,9 +59,9 @@
       ],
       "strumenti": ["msfvenom", "Metasploit", "Social-Engineer Toolkit"],
       "controlli": {
-        "detection": [{"nome": "Threat intelligence", "strumento": "MISP", "dettaglio": "Condividere e importare indicatori (hash, domini) delle campagne note per riconoscerle subito."}],
-        "prevention": [{"nome": "Vulnerability management", "strumento": "OpenVAS", "dettaglio": "Se il browser è aggiornato, il payload preparato non ha più un bersaglio."}],
-        "response": [{"nome": "Aggiornamento firme", "strumento": "Wazuh, Suricata", "dettaglio": "Caricare le nuove firme e gli IoC ricevuti nei sistemi di rilevamento."}]
+        "detection": [{"nome": "Threat intelligence", "strumento": "MISP", "descrizione": "Le organizzazioni condividono gli indicatori di compromissione (hash di malware, domini, IP) delle campagne note su piattaforme come MISP. Importandoli si riconosce un attacco già visto altrove prima che colpisca.", "dettaglio": "Condividere e importare indicatori (hash, domini) delle campagne note per riconoscerle subito."}],
+        "prevention": [{"nome": "Vulnerability management", "strumento": "OpenVAS", "descrizione": "È il ciclo continuo di scansione, classificazione e correzione delle vulnerabilità dei sistemi. Se il software bersaglio è aggiornato, l'arma preparata dall'attaccante non trova più nulla da sfruttare.", "dettaglio": "Se il browser è aggiornato, il payload preparato non ha più un bersaglio."}],
+        "response": [{"nome": "Aggiornamento firme", "strumento": "Wazuh, Suricata", "descrizione": "Gli indicatori ricevuti diventano nuove regole per IDS e SIEM, così il prossimo tentativo viene riconosciuto in automatico. È il modo in cui la difesa impara dalle informazioni raccolte.", "dettaglio": "Caricare le nuove firme e gli IoC ricevuti nei sistemi di rilevamento."}]
       }
     },
     {
@@ -81,9 +81,9 @@
       ],
       "strumenti": ["GoPhish", "MailHog", "swaks"],
       "controlli": {
-        "detection": [{"nome": "Analisi delle e-mail", "strumento": "Wazuh, log del mail server", "dettaglio": "Alert su mittenti simili a domini interni e su link verso domini appena registrati."}],
-        "prevention": [{"nome": "Filtro e autenticazione della posta", "strumento": "SPF, DKIM, DMARC, awareness", "dettaglio": "Rifiutare le e-mail che falsificano il dominio e formare il personale a riconoscerle."}],
-        "response": [{"nome": "Quarantena", "strumento": "Mail server, TheHive", "dettaglio": "Rimuovere l'e-mail da tutte le caselle, avvisare chi l'ha ricevuta, aprire un caso."}]
+        "detection": [{"nome": "Analisi delle e-mail", "strumento": "Wazuh, log del mail server", "descrizione": "Il SOC analizza i log del server di posta cercando mittenti che imitano domini interni, link verso domini appena registrati e invii anomali. Così il phishing viene notato anche quando supera i filtri.", "dettaglio": "Alert su mittenti simili a domini interni e su link verso domini appena registrati."}],
+        "prevention": [{"nome": "Filtro e autenticazione della posta", "strumento": "SPF, DKIM, DMARC, awareness", "descrizione": "SPF, DKIM e DMARC permettono al server di posta di verificare che un'e-mail arrivi davvero dal dominio dichiarato e di scartare i falsi. La formazione del personale aggiunge l'ultima barriera: la persona che riconosce il messaggio sospetto.", "dettaglio": "Rifiutare le e-mail che falsificano il dominio e formare il personale a riconoscerle."}],
+        "response": [{"nome": "Quarantena", "strumento": "Mail server, TheHive", "descrizione": "L'e-mail malevola viene tolta da tutte le caselle che l'hanno ricevuta e chi l'ha aperta viene avvisato. Si apre un caso che segue l'incidente fino alla chiusura.", "dettaglio": "Rimuovere l'e-mail da tutte le caselle, avvisare chi l'ha ricevuta, aprire un caso."}]
       }
     },
     {
@@ -102,9 +102,9 @@
       ],
       "strumenti": ["Metasploit", "DVWA"],
       "controlli": {
-        "detection": [{"nome": "Processi anomali", "strumento": "Sysmon, Wazuh", "dettaglio": "Alert quando il browser avvia una shell o un interprete di comandi."}],
-        "prevention": [{"nome": "Patch management", "strumento": "Aggiornamenti automatici, OpenVAS", "dettaglio": "Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine."}],
-        "response": [{"nome": "Isolamento dell'host", "strumento": "Wazuh active response", "dettaglio": "Staccare la postazione dalla rete mantenendo le prove per l'analisi."}]
+        "detection": [{"nome": "Processi anomali", "strumento": "Sysmon, Wazuh", "descrizione": "Sysmon registra quali processi vengono avviati e da quale programma; Wazuh correla questi eventi e genera allerte. Un browser che lancia una shell è il segno tipico di uno sfruttamento riuscito.", "dettaglio": "Alert quando il browser avvia una shell o un interprete di comandi."}],
+        "prevention": [{"nome": "Patch management", "strumento": "Aggiornamenti automatici, OpenVAS", "descrizione": "Consiste nell'installare con regolarità e in tempi brevi gli aggiornamenti di sicurezza di sistemi e applicazioni. Chiude le vulnerabilità note prima che qualcuno le sfrutti.", "dettaglio": "Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine."}],
+        "response": [{"nome": "Isolamento dell'host", "strumento": "Wazuh active response", "descrizione": "La postazione compromessa viene scollegata dalla rete ma resta accesa, per conservare le prove in memoria. L'attaccante perde il controllo della macchina e non può usarla per raggiungere altri sistemi.", "dettaglio": "Staccare la postazione dalla rete mantenendo le prove per l'analisi."}]
       }
     },
     {
@@ -123,9 +123,9 @@
       ],
       "strumenti": ["Metasploit (moduli di persistenza)"],
       "controlli": {
-        "detection": [{"nome": "Nuove attività pianificate", "strumento": "Sysmon, Wazuh (integrità dei file)", "dettaglio": "Alert sulla creazione di attività pianificate e su modifiche a percorsi di avvio."}],
-        "prevention": [{"nome": "EDR e privilegio minimo", "strumento": "EDR, gestore di password, MFA", "dettaglio": "Nessuna credenziale in chiaro sulle postazioni; MFA sugli accessi al fornitore."}],
-        "response": [{"nome": "Eradicazione", "strumento": "Velociraptor", "dettaglio": "Trovare e rimuovere la persistenza su tutte le postazioni, ruotare le credenziali esposte."}]
+        "detection": [{"nome": "Nuove attività pianificate", "strumento": "Sysmon, Wazuh (integrità dei file)", "descrizione": "Si sorvegliano attività pianificate, servizi e chiavi di avvio, cioè i punti in cui un malware si aggancia per sopravvivere ai riavvii. Il controllo d'integrità dei file segnala modifiche nei percorsi critici.", "dettaglio": "Alert sulla creazione di attività pianificate e su modifiche a percorsi di avvio."}],
+        "prevention": [{"nome": "EDR e privilegio minimo", "strumento": "EDR, gestore di password, MFA", "descrizione": "Un EDR osserva il comportamento delle postazioni e blocca le azioni tipiche dei malware; il privilegio minimo dà a ogni utente solo i permessi indispensabili. Con password manager e MFA, una credenziale rubata non basta più per entrare.", "dettaglio": "Nessuna credenziale in chiaro sulle postazioni; MFA sugli accessi al fornitore."}],
+        "response": [{"nome": "Eradicazione", "strumento": "Velociraptor", "descrizione": "Con strumenti forensi come Velociraptor si cercano gli stessi artefatti su tutte le macchine e si rimuove ogni forma di persistenza. Le credenziali esposte vengono cambiate, così l'accesso rubato non vale più.", "dettaglio": "Trovare e rimuovere la persistenza su tutte le postazioni, ruotare le credenziali esposte."}]
       }
     },
     {
@@ -141,9 +141,9 @@
       ],
       "strumenti": ["Sliver", "Metasploit"],
       "controlli": {
-        "detection": [{"nome": "Rilevamento del beaconing", "strumento": "Zeek, RITA", "dettaglio": "Connessioni regolari e ripetute verso lo stesso host esterno sono il segno tipico di un canale C2."}],
-        "prevention": [{"nome": "Filtro del traffico in uscita", "strumento": "Firewall, DNS filtering", "dettaglio": "Le postazioni escono solo tramite proxy e verso destinazioni consentite."}],
-        "response": [{"nome": "Taglio del canale", "strumento": "Firewall, DNS sinkhole", "dettaglio": "Bloccare dominio e IP del C2 su tutta la rete."}]
+        "detection": [{"nome": "Rilevamento del beaconing", "strumento": "Zeek, RITA", "descrizione": "Zeek registra le connessioni di rete e RITA cerca quelle che si ripetono a intervalli regolari verso lo stesso host esterno. Questa regolarità, detta beaconing, è la firma di un malware che chiede ordini.", "dettaglio": "Connessioni regolari e ripetute verso lo stesso host esterno sono il segno tipico di un canale C2."}],
+        "prevention": [{"nome": "Filtro del traffico in uscita", "strumento": "Firewall, DNS filtering", "descrizione": "Le postazioni escono verso Internet solo tramite proxy e verso destinazioni consentite, mentre il filtro DNS blocca i domini malevoli. Un malware che non raggiunge il suo server resta senza ordini.", "dettaglio": "Le postazioni escono solo tramite proxy e verso destinazioni consentite."}],
+        "response": [{"nome": "Taglio del canale", "strumento": "Firewall, DNS sinkhole", "descrizione": "Dominio e IP del server di comando vengono bloccati su firewall e DNS di tutta la rete, per esempio con un sinkhole. L'attaccante perde il contatto con tutte le macchine compromesse nello stesso momento.", "dettaglio": "Bloccare dominio e IP del C2 su tutta la rete."}]
       }
     },
     {
@@ -171,9 +171,9 @@
         {"azienda": "gestiopro", "nome": "Esfiltrazione dati via ERP", "tecniche": ["T1005", "T1041"]}
       ],
       "controlli": {
-        "detection": [{"nome": "Monitoraggio OT e UEBA", "strumento": "Zeek (Modbus), Wazuh", "dettaglio": "Alert su comandi di scrittura verso i controllori da host non autorizzati e su accessi anomali del fornitore."}],
-        "prevention": [{"nome": "Zero Trust e segmentazione IT/OT", "strumento": "Modello Purdue, MFA, accessi just-in-time, backup 3-2-1 immutabili", "dettaglio": "Il fornitore non ha accesso diretto alla rete OT; gli aggiornamenti sono firmati e verificati."}],
-        "response": [{"nome": "Ripristino e comunicazione", "strumento": "TheHive, backup offline", "dettaglio": "Riportare l'impianto in uno stato sicuro, ripristinare da backup puliti, notificare clienti e autorità, raccogliere le lezioni apprese."}]
+        "detection": [{"nome": "Monitoraggio OT e UEBA", "strumento": "Zeek (Modbus), Wazuh", "descrizione": "Si analizza il traffico industriale (per esempio Modbus) per trovare comandi di scrittura verso i controllori da host non autorizzati. L'UEBA confronta il comportamento di utenti e fornitori con le loro abitudini e segnala gli accessi anomali.", "dettaglio": "Alert su comandi di scrittura verso i controllori da host non autorizzati e su accessi anomali del fornitore."}],
+        "prevention": [{"nome": "Zero Trust e segmentazione IT/OT", "strumento": "Modello Purdue, MFA, accessi just-in-time, backup 3-2-1 immutabili", "descrizione": "Zero Trust significa non fidarsi di un accesso solo perché arriva da un fornitore o dalla rete interna: ogni richiesta viene verificata. La rete dell'impianto è separata da quella d'ufficio secondo il modello Purdue, gli aggiornamenti sono firmati e i backup restano offline.", "dettaglio": "Il fornitore non ha accesso diretto alla rete OT; gli aggiornamenti sono firmati e verificati."}],
+        "response": [{"nome": "Ripristino e comunicazione", "strumento": "TheHive, backup offline", "descrizione": "Si riporta l'impianto in uno stato sicuro, si ripristinano i sistemi da backup puliti e si avvisano clienti e autorità come richiede la normativa. L'incidente si chiude con le lezioni apprese, che migliorano le difese.", "dettaglio": "Riportare l'impianto in uno stato sicuro, ripristinare da backup puliti, notificare clienti e autorità, raccogliere le lezioni apprese."}]
       }
     }
   ]

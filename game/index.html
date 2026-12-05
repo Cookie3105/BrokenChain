@@ -22,6 +22,9 @@
       <a href="../teoria/">Teoria</a>
       <a href="../">Docs</a>
     </nav>
+    <button class="aiuto" type="button" data-tutorial aria-haspopup="dialog">
+      <span class="aiuto-segno" aria-hidden="true">?</span><span class="aiuto-testo">Tutorial</span>
+    </button>
     <div class="sys" aria-hidden="true">
       <span>SYS_TIME</span>
       <strong id="orologio">--:--:--</strong>
@@ -46,6 +49,8 @@
     </div>
     <div class="hazard" aria-hidden="true"><span>&gt; ACCESS GRANTED_</span></div>
   </footer>
+
+  <dialog id="tutorial" class="tutorial" aria-labelledby="tutorial-titolo"></dialog>
 
   <script type="module" src="app.js"></script>
 </body>

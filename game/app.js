@@ -41,6 +41,11 @@ const segmenti = (pieni, totale, classe = "") =>
 const sezione = (num, titolo, destra = "") =>
   `<div class="sez"><span class="sez-num">/${num}</span><span>${titolo}</span><span class="sez-riga"></span>${destra}</div>`;
 
+// Scheda descrittiva di una tecnica ATT&CK (game/data/glossario.json).
+const schedaTecnica = (id) => g.dati.glossario.tecniche[id] || { nome: id, nome_it: "", tattica: "", descrizione: "" };
+const nomeTecnica = (id) => { const t = schedaTecnica(id); return t.nome_it || t.nome; };
+const controlloDi = (fase, unita) => g.dati.killchain.fasi[fase - 1].controlli[unita][0];
+
 // ---------- Orologio della barra ----------
 
 function orologio() {
@@ -56,11 +61,12 @@ setInterval(orologio, 1000);
 
 async function avvio() {
   try {
-    const [killchain, regole] = await Promise.all([
+    const [killchain, regole, glossario] = await Promise.all([
       fetch("data/killchain.json").then((r) => r.json()),
       fetch("data/regole.json").then((r) => r.json()),
+      fetch("data/glossario.json").then((r) => r.json()),
     ]);
-    g.dati = { killchain, regole };
+    g.dati = { killchain, regole, glossario };
   } catch {
     app.innerHTML = `<div class="hud"><h2 class="display" style="font-size:48px">Dati non caricati</h2>
       <p class="tenue" style="margin-top:16px">Se hai aperto il file direttamente dal disco, avvia il server locale (<code>python host-server/server.py</code>) e apri l'indirizzo che stampa.</p></div>`;
@@ -157,8 +163,9 @@ function menu() {
         <p class="eroe-testo">Un attacco alla supply chain che passa da una scuola, al suo fornitore, fino a un impianto industriale. Percorri la Cyber Kill Chain come attaccante, oppure spezzala come difensore.</p>
         <div class="azioni">
           <button class="btn btn-grande" data-az="vai-solo">Gioca ora</button>
-          <a class="btn btn-piano" href="../gioco/">Leggi le regole</a>
+          <button class="btn btn-vuoto btn-grande" data-tutorial>Tutorial</button>
         </div>
+        <p class="eroe-link">Prima partita? Il tutorial spiega tutto in nove passi. <a href="../gioco/">Regolamento completo</a></p>
       </div>
       ${visualeCatena()}
     </section>
@@ -486,9 +493,9 @@ function renderMissione(v) {
         <span class="scheda-titolo" style="font-size:28px">${esc(m.nome)}</span>
         <span class="scheda-testo">${esc(m.descrizione)}</span>
         <span class="specifiche">
-          <div><span>Fase 7</span><i></i><span>${m.passi.map((p) => esc(p.id)).join(" → ")}</span></div>
           <div><span>Rumore</span><i></i>${segmenti(rumore, 6, "rosso")}</div>
         </span>
+        <span class="passi-missione">${m.passi.map((p, j) => `<span><span class="etichetta">Fase 7 · passo ${j + 1}</span><span><strong>${esc(p.id)}</strong> ${esc(nomeTecnica(p.id))}</span></span>`).join("")}</span>
       </button>`;
   }).join("");
   app.innerHTML = `
@@ -522,6 +529,22 @@ function esitiHtml(v) {
   return `<div class="esiti">${v.esiti.map((e) => `<p>${esc(e)}</p>`).join("")}</div>`;
 }
 
+// Carta di una tecnica: ID, nome italiano e inglese, tattica, rumore e descrizione.
+// Con finta = true è solo un esempio da guardare (tutorial).
+function cartaTecnica(t, { disabilitata = false, finta = false } = {}) {
+  const s = schedaTecnica(t.id);
+  const apertura = finta
+    ? `<div class="scheda tecnica finta">`
+    : `<button class="scheda tecnica" data-az="tecnica" data-v="${esc(t.id)}" ${disabilitata ? "disabled" : ""}>`;
+  return `${apertura}
+      <span class="tec-id">${esc(t.id)}</span>
+      <span class="tec-testa"><span class="nome">${esc(s.nome_it || t.nome)}</span><span class="tec-en">${esc(t.nome)}${s.tattica ? ` · ${esc(s.tattica)}` : ""}</span></span>
+      <span class="tec-rumore"><span class="etichetta">Rumore</span>${segmenti(t.rumore, 3, "rosso")}</span>
+      ${t.testo ? `<span class="tec-scenario">Nello scenario: ${esc(t.testo)}.</span>` : ""}
+      <span class="scheda-testo tec-desc">${esc(s.descrizione)}</span>
+    ${finta ? "</div>" : "</button>"}`;
+}
+
 function renderRed(v) {
   const { killchain } = g.dati;
   const m = v.missione;
@@ -533,13 +556,9 @@ function renderRed(v) {
     if (f.numero === 7) info = `${v.passoMissione}/${m.passi.length} passi`;
     return `<div class="anello ${fatto ? "fatto" : corrente ? "corrente" : ""}"><span class="n">/${due(f.numero)}</span><span class="nome">${esc(f.nome)}</span><span class="info">${info}</span></div>`;
   }).join("");
-  const carte = v.tecniche.map((t) => `
-    <button class="scheda tecnica" data-az="tecnica" data-v="${esc(t.id)}" ${v.hoGiocato ? "disabled" : ""}>
-      <span class="id">${esc(t.id)}</span>
-      <span class="nome">${esc(t.nome)}</span>
-      ${t.testo ? `<span class="scheda-testo">${esc(t.testo)}</span>` : ""}
-      <span class="piede-scheda"><span>Rumore</span>${segmenti(t.rumore, 3, "rosso")}</span>
-    </button>`).join("");
+  const carte = v.tecniche.map((t) => cartaTecnica(t, { disabilitata: v.hoGiocato })).join("");
+  const { regole, glossario } = g.dati;
+  const traccia = schedaTecnica(regole.cancella_tracce.tecnica.id);
   const righeLog = (v.esiti || []).map((e) => ({ t: `T${due(v.turno - 1)}`, html: esc(e) }));
   app.innerHTML = `
     ${strisciaStato(v, `<span class="etichetta">Missione segreta</span><strong style="font-size:13px">${esc(m.nome)}</strong>`)}
@@ -549,11 +568,15 @@ function renderRed(v) {
         <div class="hud-titolo"><span class="etichetta">// Fase ${due(v.fase)} · ${esc(fase.nome_en)}</span><span class="etichetta">Tracce: ${v.tracceUsi}</span></div>
         <h2 class="display" style="font-size:52px">${esc(fase.nome)}</h2>
         <p class="tenue" style="margin:12px 0 24px;max-width:60ch">${esc(fase.obiettivo_attaccante)} Più rumore significa più probabilità che il SOC ti noti.</p>
-        <div class="griglia-${Math.min(3, v.tecniche.length) === 1 ? "2" : Math.min(3, v.tecniche.length)}">${carte}</div>
+        <div class="lista-tecniche">${carte}</div>
         <div class="azioni" style="margin-top:24px">
           <button class="btn btn-vuoto" data-az="cancella" ${v.hoGiocato || v.tracceUsi < 1 ? "disabled" : ""}>Cancella le tracce · T1070 (${v.tracceUsi})</button>
           <button class="btn btn-piano" data-az="attendi" ${v.hoGiocato ? "disabled" : ""}>Resta fermo</button>
         </div>
+        <dl class="note-mosse">
+          <div><dt>Cancella le tracce · ${esc(regole.cancella_tracce.tecnica.id)} ${esc(traccia.nome)}</dt><dd>${esc(traccia.descrizione)} Nel gioco toglie al Blue l'ultima allerta confermata. Usi rimasti: ${v.tracceUsi}.</dd></div>
+          <div><dt>${esc(glossario.azioni_red.attendi.nome)}</dt><dd>${esc(glossario.azioni_red.attendi.descrizione)}</dd></div>
+        </dl>
         ${g.errore ? `<p class="errore" style="margin-top:16px">${esc(g.errore)}</p>` : ""}
       </div>
       ${terminale("// Registro operazioni", righeLog, "> Nessuna operazione ancora. Inizia dalla ricognizione.")}
@@ -564,6 +587,18 @@ function selettoreFasi(chiave, valore, disabilitato) {
   const bottoni = g.dati.killchain.fasi.map((f) =>
     `<button data-sel="${chiave}" data-v="${f.numero}" aria-pressed="${valore === f.numero}" title="${esc(f.nome)}" ${disabilitato ? "disabled" : ""}>${due(f.numero)}</button>`).join("");
   return `<div class="selettore" role="group"><button data-sel="${chiave}" data-v="" aria-pressed="${valore === null}" ${disabilitato ? "disabled" : ""}>Nessuna</button>${bottoni}</div>`;
+}
+
+const UNITA_DI = { prevenzione: "prevention", monitora: "detection", risposta: "response" };
+
+// Il controllo che l'unità attiverebbe sulla fase scelta, con la sua descrizione.
+function dettaglioControllo(chiave, fase) {
+  if (!fase) return `<div class="dettaglio"><p class="tenue">Nessuna fase scelta. Scegli una fase per vedere quale controllo entra in azione.</p></div>`;
+  const c = controlloDi(fase, UNITA_DI[chiave]);
+  return `<div class="dettaglio">
+      <p><strong>${esc(c.nome)}</strong> <span class="tenue">· ${esc(c.strumento)}</span></p>
+      <p class="tenue">${esc(c.descrizione)}</p>
+    </div>`;
 }
 
 function renderBlu(v) {
@@ -579,23 +614,17 @@ function renderBlu(v) {
     ].filter(Boolean).join("<br>") || "—";
     return `<div class="anello ${controllo ? "difesa" : ""}"><span class="n">/${due(f.numero)}</span><span class="nome">${esc(f.nome)}</span><span class="info">${info}</span></div>`;
   }).join("");
-  const dettaglio = (chiave, valore) => {
-    if (!valore) return "&nbsp;";
-    const f = killchain.fasi[valore - 1];
-    if (chiave === "prevenzione") return `${esc(f.controlli.prevention[0].nome)} · ${esc(f.controlli.prevention[0].strumento)}`;
-    if (chiave === "monitora") return `${esc(f.controlli.detection[0].nome)} · ${esc(f.controlli.detection[0].strumento)}`;
-    return `${esc(f.controlli.response[0].nome)} · ${esc(f.controlli.response[0].strumento)}`;
-  };
   const unita = (chiave, sigla, nome, testo, disabilitato) => `
     <div class="unita">
       <div class="unita-testa"><strong>${nome}</strong><span class="etichetta">${sigla}</span></div>
       <p class="tenue" style="font-size:13px">${testo}</p>
       ${selettoreFasi(chiave, sel[chiave], disabilitato)}
-      <p class="dettaglio">${dettaglio(chiave, sel[chiave])}</p>
+      ${dettaglioControllo(chiave, sel[chiave])}
     </div>`;
   const allerte = v.allerte.slice().reverse().map((a) => {
     const sigla = a.gestita ? `<span class="sigla gest">GESTITA</span>` : a.tipo === "confermata" ? `<span class="sigla conf">CONFERMATA</span>` : `<span class="sigla vaga">DA VERIFICARE</span>`;
-    const dove = a.fase ? `Fase ${due(a.fase)} · ${esc(a.tecnica)} — ` : "";
+    const id = a.tecnica ? a.tecnica.split(" ")[0] : "";
+    const dove = a.fase ? `Fase ${due(a.fase)} · <span title="${esc(schedaTecnica(id).descrizione)}">${esc(id)} ${esc(nomeTecnica(id))}</span> — ` : "";
     return { t: `T${due(a.turno)}`, html: `${sigla}${dove}${esc(a.testo)}` };
   });
   const esiti = (v.esiti || []).length ? `<div style="margin-bottom:24px">${esitiHtml(v)}</div>` : "";
@@ -670,9 +699,267 @@ function renderFine(v) {
     <section class="blocco">${sezione("01", "Report cronologico")}<div class="hud report">${markdownInHtml(v.report)}</div></section>`;
 }
 
+// ---------- Tutorial ----------
+// Una finestra di dialogo a passi, apribile in qualsiasi momento (anche durante una partita):
+// la partita sotto continua a ricevere gli aggiornamenti, il tutorial non la tocca.
+
+const dialogo = document.getElementById("tutorial");
+const tut = { passo: 0, prova: 4 };
+
+const inPartita = () => Boolean(g.modo && g.vista && !g.vista.finita);
+
+function passiTutorial() {
+  const { killchain, regole, glossario } = g.dati;
+  const az = killchain.aziende;
+  const pctRumore = Math.round(regole.rilevamento.probabilita_per_rumore * 100);
+  const pctFalso = Math.round(regole.rilevamento.falso_positivo * 100);
+  const pctBlocco = Math.round(regole.prevenzione.efficacia * 100);
+  const traccia = schedaTecnica(regole.cancella_tracce.tecnica.id);
+  const u = killchain.unita;
+  const riquadro = (etichetta, titolo, testo) =>
+    `<div class="hud tut-riquadro"><span class="etichetta">${etichetta}</span><strong>${titolo}</strong><p class="tenue">${testo}</p></div>`;
+  const esempio = { id: "T1595", nome: "Active Scanning", rumore: regole.rumore.T1595 };
+
+  return [
+    {
+      kicker: "Lo scenario",
+      titolo: "Una catena<br>di fiducia",
+      intro: "BrokenChain simula un attacco alla supply chain: l'attaccante non punta subito al bersaglio finale, ma passa dagli anelli più deboli della catena di aziende che si fidano l'una dell'altra.",
+      corpo: `
+        <div class="griglia-3">
+          ${riquadro("Anello 01 · Punto d'ingresso", esc(az.finedu), "Scuola di formazione con personale amministrativo e un portale che chiede di usare un browser datato. Da qui entra l'attaccante.")}
+          ${riquadro("Anello 02 · Fornitore", esc(az.gestiopro), "Fornisce il gestionale a Fin-Edu e a PetroNova. Ha una falla di autenticazione nota e mai corretta.")}
+          ${riquadro("Anello 03 · Bersaglio", esc(az.petronova), "Raffineria con un impianto industriale (OT). È il bersaglio in cui un attacco fa più danni.")}
+        </div>
+        <div class="griglia-2 tut-spazio">
+          ${riquadro("Red Team", "<span class=\"c-red\">Attacca</span>", "Percorre la Cyber Kill Chain senza farsi notare e completa una missione segreta.")}
+          ${riquadro("Blue Team", "<span class=\"c-blu\">Difende</span>", "Coordina tre unità (SOC, CSIRT e Support Unit) e prova a spezzare la catena prima che sia troppo tardi.")}
+        </div>`,
+    },
+    {
+      kicker: "Come funziona un turno",
+      titolo: "Mosse segrete,<br>turni simultanei",
+      intro: `La partita dura al massimo ${regole.turni_massimi} turni. In ogni turno le due squadre scelgono la mossa in segreto e nello stesso momento; poi l'arbitro le risolve insieme.`,
+      corpo: `
+        <ol class="tut-flusso">
+          <li><span class="sez-num">/01</span><strong>Scegli</strong><p class="tenue">Il Red sceglie una tecnica (o una mossa speciale). Il Blue dà un ordine a ciascuna delle tre unità.</p></li>
+          <li><span class="sez-num">/02</span><strong>Risoluzione</strong><p class="tenue">L'arbitro, che gira nel browser di chi ospita, applica nell'ordine: difese preventive, attacco, allerte, risposta.</p></li>
+          <li><span class="sez-num">/03</span><strong>Informazione parziale</strong><p class="tenue">Ognuno vede solo quello che vedrebbe nella realtà: il Blue non sa dove sia il Red, il Red non vede le difese finché non lo fermano.</p></li>
+        </ol>
+        <div class="hud tut-spazio">
+          <div class="specifiche" style="margin:0">
+            <div><span class="c-red">Vince il Red</span><i></i><span>se completa la missione segreta</span></div>
+            <div><span class="c-blu">Vince il Blue</span><i></i><span>se il Red non ci riesce entro il turno ${regole.turni_massimi}</span></div>
+          </div>
+        </div>`,
+    },
+    {
+      kicker: "La Cyber Kill Chain",
+      titolo: "Sette fasi<br>in ordine",
+      intro: "Il modello di Lockheed Martin divide un attacco in sette fasi. Il Red deve completarle una dopo l'altra; al Blue basta spezzare un anello al momento giusto.",
+      corpo: `
+        <div class="catena">${killchain.fasi.map((f) => `<div class="anello${f.numero === 1 ? " corrente" : ""}"><span class="n">/${due(f.numero)}</span><span class="nome">${esc(f.nome)}</span><span class="info">${esc(f.nome_en)}</span></div>`).join("")}</div>
+        <div class="griglia-2 tut-spazio">
+          ${riquadro("Fasi 01-06", "Una tecnica per fase", "In ogni fase il Red ha due o tre tecniche MITRE ATT&amp;CK tra cui scegliere. Una tecnica riuscita completa la fase.")}
+          ${riquadro("Fase 07", "Due passi di missione", "Nelle azioni sull'obiettivo le tecniche dipendono dalla missione segreta: servono due passi riusciti per vincere.")}
+        </div>`,
+    },
+    {
+      kicker: "Red Team · le tecniche",
+      titolo: "Leggere<br>una carta",
+      intro: "All'inizio il Red sceglie una delle quattro missioni segrete. Poi, a ogni turno, gioca una carta tecnica della fase in cui si trova. Ogni carta spiega che cosa fa quell'attacco.",
+      corpo: `
+        <div class="tut-carta">
+          ${cartaTecnica(esempio, { finta: true })}
+          <dl class="tut-legenda">
+            <div><dt>${esc(esempio.id)}</dt><dd>Identificativo della tecnica in MITRE ATT&amp;CK: lo trovi anche nel report e nella documentazione.</dd></div>
+            <div><dt>Nome e tattica</dt><dd>Nome italiano, nome originale e tattica ATT&amp;CK, cioè lo scopo dell'attaccante in quel momento.</dd></div>
+            <div><dt>Descrizione</dt><dd>Due righe su che cosa fa l'attacco e perché funziona.</dd></div>
+            <div><dt>Rumore</dt><dd>Ogni punto dà il ${pctRumore}% di probabilità che il SOC noti un'anomalia, anche senza sapere dove. Più rumore, più rischio.</dd></div>
+          </dl>
+        </div>
+        <div class="tut-spazio">${sezione("··", "Le quattro missioni segrete")}
+          <div class="griglia-2">${regole.missioni.map((m) => riquadro(esc(az[m.azienda]), esc(m.nome), `${esc(m.descrizione)} Passi: ${m.passi.map((p) => `${esc(p.id)} ${esc(nomeTecnica(p.id))}`).join(", poi ")}.`)).join("")}</div>
+        </div>`,
+    },
+    {
+      kicker: "Red Team · mosse speciali",
+      titolo: "Nascondersi<br>e aspettare",
+      intro: "Oltre alle tecniche, il Red ha due mosse che non lo fanno avanzare ma possono salvargli la partita.",
+      corpo: `
+        <div class="griglia-2">
+          ${riquadro(`${esc(regole.cancella_tracce.tecnica.id)} · ${regole.cancella_tracce.usi} usi`, "Cancella le tracce", `${esc(traccia.descrizione)} Nel gioco toglie al Blue l'ultima allerta confermata: senza quella prova la Support Unit non può intervenire.`)}
+          ${riquadro("Nessun rumore", esc(glossario.azioni_red.attendi.nome), esc(glossario.azioni_red.attendi.descrizione))}
+        </div>
+        <div class="tut-spazio">${sezione("··", "Che cosa può fermare il Red")}
+          <ul class="tut-elenco">
+            <li><strong>Un controllo del CSIRT</strong> sulla fase in cui si trova lo blocca con probabilità ${pctBlocco}%. Anche se lo supera, il SOC riceve un'allerta confermata.</li>
+            <li><strong>Il SOC</strong> che sorveglia proprio quella fase vede la tecnica usata.</li>
+            <li><strong>La Support Unit</strong> lo fa tornare indietro fino a ${regole.risposta.arretramento_massimo} fasi.</li>
+          </ul>
+        </div>`,
+    },
+    {
+      kicker: "Blue Team · le unità",
+      titolo: "Tre unità,<br>tre ordini",
+      intro: "A ogni turno il Blue dà un ordine a ciascuna unità scegliendo una fase della Kill Chain, oppure nessuna. Sotto ogni unità compare il controllo che verrà usato e che cosa fa.",
+      corpo: `
+        <div class="griglia-3">
+          ${riquadro(`${esc(u.prevention.sigla)} · ${esc(u.prevention.nome)}`, "Prevenire", `${esc(u.prevention.descrizione)}<br><br><span class="acc">Nel gioco:</span> attiva un controllo su una fase per ${regole.prevenzione.durata_turni} turni; al massimo ${regole.prevenzione.massimo_attivi} insieme.`)}
+          ${riquadro(`${esc(u.detection.sigla)} · ${esc(u.detection.nome)}`, "Vedere", `${esc(u.detection.descrizione)}<br><br><span class="acc">Nel gioco:</span> sorveglia una fase; se il Red agisce lì, l'allerta riporta fase e tecnica.`)}
+          ${riquadro(`${esc(u.response.sigla)} · ${esc(u.response.nome)}`, "Reagire", `${esc(u.response.descrizione)}<br><br><span class="acc">Nel gioco:</span> interviene su una fase in cui c'è un'allerta confermata.`)}
+        </div>
+        <div class="hud tut-spazio">
+          <div class="unita-testa"><strong>Prova tu · CSIRT</strong><span class="etichetta">Scegli una fase</span></div>
+          <p class="tenue" style="font-size:13px;margin:8px 0 12px">Funziona come nella partita: tocca una fase e leggi quale controllo preventivo verrebbe attivato.</p>
+          <div class="selettore sette" role="group" aria-label="Fase per il CSIRT">${killchain.fasi.map((f) => `<button data-tut="prova" data-v="${f.numero}" aria-pressed="${tut.prova === f.numero}" title="${esc(f.nome)}">${due(f.numero)}</button>`).join("")}</div>
+          <div id="tut-prova" style="margin-top:12px">${dettaglioControllo("prevenzione", tut.prova)}</div>
+        </div>`,
+    },
+    {
+      kicker: "Blue Team · le allerte",
+      titolo: "Leggere<br>le allerte",
+      intro: "Il Blue non vede il Red: vede solo le allerte del SOC, nel pannello a destra della partita. Capire quali sono affidabili è metà del lavoro.",
+      corpo: `
+        <aside class="hud terminale">
+          <div class="hud-titolo"><span class="etichetta">// Allerte del SOC · esempio</span><span class="etichetta acc">● Live</span></div>
+          <ol>
+            <li><span class="t">T05</span><span><span class="sigla conf">CONFERMATA</span>Fase 04 · T1059 ${esc(nomeTecnica("T1059"))} — Rilevata dal monitoraggio del SOC</span></li>
+            <li><span class="t">T04</span><span><span class="sigla vaga">DA VERIFICARE</span>Anomalia rilevata, origine incerta</span></li>
+            <li><span class="t">T03</span><span><span class="sigla gest">GESTITA</span>Fase 03 · T1566.002 ${esc(nomeTecnica("T1566.002"))} — Il controllo è stato aggirato</span></li>
+          </ol>
+        </aside>
+        <ul class="tut-elenco tut-spazio">
+          <li><span class="sigla conf">CONFERMATA</span> Sai in che fase è passato il Red e con quale tecnica. È la prova che serve alla Support Unit.</li>
+          <li><span class="sigla vaga">DA VERIFICARE</span> È successo qualcosa, ma non sai dove. A ogni turno c'è anche il ${pctFalso}% di probabilità di un falso positivo, identico a un'anomalia vera.</li>
+          <li><span class="sigla gest">GESTITA</span> La Support Unit è già intervenuta su quella fase.</li>
+          <li><strong>Il silenzio non significa sicurezza:</strong> una tecnica poco rumorosa può passare senza lasciare allerte.</li>
+        </ul>`,
+    },
+    {
+      kicker: "Blue Team · la risposta",
+      titolo: "Colpire<br>al momento giusto",
+      intro: "La Support Unit è l'unica che fa tornare indietro il Red, ma ha bisogno di una prova e dopo ogni intervento deve riorganizzarsi.",
+      corpo: `
+        <ol class="tut-flusso">
+          <li><span class="sez-num">/01</span><strong>Serve una prova</strong><p class="tenue">Puoi intervenire solo su una fase con un'allerta confermata non ancora gestita, e solo se il Red l'ha davvero raggiunta.</p></li>
+          <li><span class="sez-num">/02</span><strong>Il Red arretra</strong><p class="tenue">Il Red riparte dalla fase colpita, ma al massimo di ${regole.risposta.arretramento_massimo} fasi indietro. Nella fase 7 si annulla il suo ultimo passo.</p></li>
+          <li><span class="sez-num">/03</span><strong>Riorganizzazione</strong><p class="tenue">Dopo un intervento riuscito la Support Unit resta ferma per ${regole.risposta.recupero_turni} turno. Le allerte della fase colpita diventano «gestite».</p></li>
+        </ol>
+        <div class="hud tut-spazio">
+          <span class="etichetta acc">// Consiglio</span>
+          <p style="margin-top:8px">Metti il CSIRT dove pensi che il Red arriverà, il SOC dove pensi che sia adesso e la Support Unit appena hai una prova. Più presto intervieni, meno strada il Red ha già fatto.</p>
+        </div>`,
+    },
+    {
+      kicker: "Fine partita",
+      titolo: "Il report<br>cronologico",
+      intro: "Ogni partita produce un report con la cronologia degli eventi della Kill Chain e le metriche delle tre unità. Puoi scaricarlo in Markdown o salvarlo in PDF e usarlo come traccia per la relazione.",
+      corpo: `
+        <div class="tabella"><table>
+          <thead><tr><th>Turno</th><th>Fase</th><th>Tecnica</th><th>Esito</th><th>Detection (SOC)</th><th>Prevention (CSIRT)</th><th>Response</th></tr></thead>
+          <tbody>
+            <tr><td>3</td><td>3. Consegna</td><td>T1566.002</td><td>Riuscita</td><td>Allerta confermata (controllo aggirato)</td><td>"Filtro e autenticazione della posta" aggirato</td><td>—</td></tr>
+            <tr><td>4</td><td>4. Sfruttamento</td><td>T1059</td><td>Riuscita</td><td>Allerta confermata (fase monitorata)</td><td>—</td><td>—</td></tr>
+            <tr><td>5</td><td>Attesa</td><td>—</td><td>Il Red resta fermo</td><td>—</td><td>—</td><td>Contenimento sulla fase 4: Red respinto</td></tr>
+          </tbody>
+        </table></div>
+        <div class="hud tut-spazio tut-fine">
+          <div>
+            <span class="etichetta acc">// Pronto</span>
+            <p style="margin-top:8px">${inPartita() ? "La tua partita è ancora in corso." : "Comincia contro il computer al livello Facile: è il modo più rapido per imparare."}</p>
+            <p class="tenue" style="margin-top:8px">Tutte le descrizioni di attacchi e difese sono anche nelle <a href="../kill-chain/glossario/" target="_blank" rel="noopener">schede della documentazione</a>.</p>
+          </div>
+          <div class="azioni">
+            ${inPartita()
+              ? `<button class="btn" data-tut="chiudi">Torna alla partita</button>`
+              : `<button class="btn" data-tut="gioca" data-v="red">Gioca come Red</button><button class="btn btn-vuoto" data-tut="gioca" data-v="blu">Gioca come Blue</button>`}
+          </div>
+        </div>`,
+    },
+  ];
+}
+
+function costruisciTutorial() {
+  dialogo.innerHTML = `
+    <div class="tut-testa">
+      <span class="etichetta" id="tut-contatore"></span>
+      <button class="tut-chiudi" data-tut="chiudi">Chiudi <span aria-hidden="true">✕</span></button>
+    </div>
+    <div class="tut-corpo" id="tut-corpo"></div>
+    <div class="tut-piede">
+      <div class="tut-passi" role="group" aria-label="Passi del tutorial"></div>
+      <div class="azioni">
+        <button class="btn btn-piano" data-tut="indietro">Indietro</button>
+        <button class="btn" data-tut="avanti">Avanti</button>
+      </div>
+    </div>`;
+}
+
+function mostraPasso(i) {
+  const passi = passiTutorial();
+  tut.passo = Math.max(0, Math.min(passi.length - 1, i));
+  const p = passi[tut.passo];
+  const ultimo = tut.passo === passi.length - 1;
+  dialogo.querySelector("#tut-contatore").textContent = `// Tutorial · passo ${due(tut.passo + 1)} / ${due(passi.length)}`;
+  const corpo = dialogo.querySelector("#tut-corpo");
+  corpo.innerHTML = `
+    <p class="etichetta acc">${due(tut.passo + 1)} · ${p.kicker}</p>
+    <h2 class="display" id="tutorial-titolo">${p.titolo}</h2>
+    <p class="tut-intro">${p.intro}</p>
+    <div class="tut-contenuto">${p.corpo}</div>`;
+  corpo.scrollTop = 0;
+  dialogo.querySelector(".tut-passi").innerHTML = passi.map((q, j) =>
+    `<button data-tut="vai" data-v="${j}" aria-label="Passo ${j + 1}: ${esc(q.kicker)}" ${j === tut.passo ? 'aria-current="step"' : ""} class="${j < tut.passo ? "fatto" : ""}"></button>`).join("");
+  dialogo.querySelector('[data-tut="indietro"]').disabled = tut.passo === 0;
+  dialogo.querySelector('[data-tut="avanti"]').textContent = ultimo ? "Chiudi" : "Avanti";
+}
+
+function apriTutorial(passo = 0) {
+  if (!g.dati) return;
+  if (!dialogo.firstElementChild) costruisciTutorial();
+  mostraPasso(passo);
+  if (!dialogo.open) dialogo.showModal();
+  dialogo.querySelector('[data-tut="avanti"]').focus();
+}
+
+function chiudiTutorial() {
+  if (dialogo.open) dialogo.close();
+}
+
+dialogo.addEventListener("click", (e) => {
+  // Clic sullo sfondo scuro fuori dal riquadro: chiude.
+  if (e.target === dialogo) return chiudiTutorial();
+  const b = e.target.closest("[data-tut]");
+  if (!b || b.disabled) return;
+  const az = b.dataset.tut;
+  if (az === "chiudi") chiudiTutorial();
+  else if (az === "indietro") mostraPasso(tut.passo - 1);
+  else if (az === "avanti") tut.passo === passiTutorial().length - 1 ? chiudiTutorial() : mostraPasso(tut.passo + 1);
+  else if (az === "vai") mostraPasso(Number(b.dataset.v));
+  else if (az === "prova") {
+    tut.prova = Number(b.dataset.v);
+    b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    dialogo.querySelector("#tut-prova").innerHTML = dettaglioControllo("prevenzione", tut.prova);
+  } else if (az === "gioca") {
+    chiudiTutorial();
+    g.sceltaRuolo = b.dataset.v;
+    g.livello = "facile";
+    g.errore = "";
+    menuSolo();
+  }
+});
+
+dialogo.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); mostraPasso(tut.passo + 1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); mostraPasso(tut.passo - 1); }
+});
+
 // ---------- Eventi ----------
 
 document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-tutorial]")) return apriTutorial(0);
   const sel = e.target.closest("[data-sel]");
   if (sel && !sel.disabled && app.contains(sel)) {
     g.selezione[sel.dataset.sel] = sel.dataset.v ? Number(sel.dataset.v) : null;
