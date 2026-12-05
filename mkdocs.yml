@@ -1,0 +1,67 @@
+site_name: BrokenChain — Operazione Catena Spezzata
+site_description: Caso di studio di Sicurezza Informatica — Kill Chain, Red Team vs Blue Team
+site_author: Andrea Tremamunno
+repo_url: https://github.com/Cookie3105/BrokenChain
+repo_name: Cookie3105/BrokenChain
+edit_uri: edit/main/docs/
+copyright: Testi CC BY-SA 4.0 · Codice MIT
+
+theme:
+  name: material
+  language: it
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: slate
+      primary: red
+      accent: blue
+      toggle:
+        icon: material/weather-sunny
+        name: Tema chiaro
+    - scheme: default
+      primary: red
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Tema scuro
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Scenario:
+      - Le tre aziende: scenario/index.md
+  - Teoria:
+      - Panoramica: teoria/index.md
+  - Kill Chain:
+      - Mappatura: kill-chain/index.md
+  - Difesa:
+      - SOC, CSIRT e Support Unit: difesa/index.md
+  - Laboratorio:
+      - Regole di ingaggio: laboratorio/index.md
+  - Gioco:
+      - Regolamento e multiplayer: gioco/index.md
+  - Report:
+      - Report cronologico: report/index.md
+  - Sviluppo:
+      - Diario e decisioni: sviluppo/index.md
