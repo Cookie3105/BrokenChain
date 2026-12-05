@@ -1,0 +1,180 @@
+{
+  "meta": {
+    "titolo": "BrokenChain — mappatura della Cyber Kill Chain",
+    "modello": "Lockheed Martin Cyber Kill Chain (7 fasi)",
+    "fonti": [
+      {"nome": "MITRE ATT&CK Enterprise e ICS (dati STIX)", "url": "https://github.com/mitre/cti"},
+      {"nome": "MITRE CAPEC 3.9", "url": "https://capec.mitre.org/"},
+      {"nome": "Lockheed Martin, Cyber Kill Chain", "url": "https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html"}
+    ],
+    "consultato": "2026-12-05"
+  },
+  "aziende": {
+    "finedu": "Fin-Edu Academy",
+    "gestiopro": "GestioPro ERP SpA",
+    "petronova": "PetroNova Refining"
+  },
+  "unita": {
+    "detection": {"sigla": "SOC", "nome": "Detection", "compito": "Vedere l'attacco: raccogliere log, correlarli e generare alert affidabili."},
+    "prevention": {"sigla": "CSIRT", "nome": "Prevention", "compito": "Mettere in campo i controlli che spezzano la catena prima che l'attacco arrivi."},
+    "response": {"sigla": "Support Unit", "nome": "Response", "compito": "Contenere, eradicare, ripristinare e comunicare quando l'attacco è in corso."}
+  },
+  "fasi": [
+    {
+      "id": "ricognizione",
+      "numero": 1,
+      "nome": "Ricognizione",
+      "nome_en": "Reconnaissance",
+      "obiettivo_attaccante": "Capire chi lavora in Fin-Edu, quali servizi espone e quali fornitori usa.",
+      "evento": {"azienda": "finedu", "descrizione": "Il Red raccoglie gli indirizzi e-mail del personale dal sito pubblico e scansiona il portale e-learning, scoprendo che il portale invita a usare un browser datato e che GestioPro è il fornitore del gestionale."},
+      "pattern": [
+        {"id": "CAPEC-169", "nome": "Footprinting"},
+        {"id": "CAPEC-300", "nome": "Port Scanning"}
+      ],
+      "tecniche": [
+        {"id": "T1595", "nome": "Active Scanning"},
+        {"id": "T1589", "nome": "Gather Victim Identity Information"},
+        {"id": "T1046", "nome": "Network Service Discovery"}
+      ],
+      "strumenti": ["Nmap", "theHarvester", "recon-ng"],
+      "controlli": {
+        "detection": [{"nome": "Rilevamento scansioni", "strumento": "Suricata", "dettaglio": "Regole che segnalano molte connessioni verso porte diverse dalla stessa sorgente."}],
+        "prevention": [{"nome": "Riduzione della superficie esposta", "strumento": "Firewall, inventario dei servizi", "dettaglio": "Esporre solo i servizi necessari; non pubblicare elenchi del personale e dei fornitori."}],
+        "response": [{"nome": "Blocco e watchlist", "strumento": "Firewall, Wazuh", "dettaglio": "Bloccare l'IP sorgente e metterlo sotto osservazione per le fasi successive."}]
+      }
+    },
+    {
+      "id": "armamento",
+      "numero": 2,
+      "nome": "Armamento",
+      "nome_en": "Weaponization",
+      "obiettivo_attaccante": "Preparare un payload adatto alla vittima: una pagina che sfrutta il browser obsoleto.",
+      "evento": {"azienda": "finedu", "descrizione": "Il Red prepara una pagina web che sfrutta una vulnerabilità nota del browser datato e un payload che apre una sessione verso il suo server."},
+      "pattern": [
+        {"id": "CAPEC-542", "nome": "Targeted Malware"}
+      ],
+      "tecniche": [
+        {"id": "T1587.001", "nome": "Develop Capabilities: Malware"},
+        {"id": "T1588", "nome": "Obtain Capabilities"}
+      ],
+      "strumenti": ["msfvenom", "Metasploit", "Social-Engineer Toolkit"],
+      "controlli": {
+        "detection": [{"nome": "Threat intelligence", "strumento": "MISP", "dettaglio": "Condividere e importare indicatori (hash, domini) delle campagne note per riconoscerle subito."}],
+        "prevention": [{"nome": "Vulnerability management", "strumento": "OpenVAS", "dettaglio": "Se il browser è aggiornato, il payload preparato non ha più un bersaglio."}],
+        "response": [{"nome": "Aggiornamento firme", "strumento": "Wazuh, Suricata", "dettaglio": "Caricare le nuove firme e gli IoC ricevuti nei sistemi di rilevamento."}]
+      }
+    },
+    {
+      "id": "consegna",
+      "numero": 3,
+      "nome": "Consegna",
+      "nome_en": "Delivery",
+      "obiettivo_attaccante": "Far arrivare il link malevolo a un dipendente.",
+      "evento": {"azienda": "finedu", "descrizione": "Un'e-mail di spear phishing, che imita un avviso della segreteria didattica, porta un'impiegata dell'amministrazione sulla pagina malevola."},
+      "pattern": [
+        {"id": "CAPEC-98", "nome": "Phishing"},
+        {"id": "CAPEC-163", "nome": "Spear Phishing"}
+      ],
+      "tecniche": [
+        {"id": "T1566.002", "nome": "Phishing: Spearphishing Link"},
+        {"id": "T1189", "nome": "Drive-by Compromise"}
+      ],
+      "strumenti": ["GoPhish", "MailHog", "swaks"],
+      "controlli": {
+        "detection": [{"nome": "Analisi delle e-mail", "strumento": "Wazuh, log del mail server", "dettaglio": "Alert su mittenti simili a domini interni e su link verso domini appena registrati."}],
+        "prevention": [{"nome": "Filtro e autenticazione della posta", "strumento": "SPF, DKIM, DMARC, awareness", "dettaglio": "Rifiutare le e-mail che falsificano il dominio e formare il personale a riconoscerle."}],
+        "response": [{"nome": "Quarantena", "strumento": "Mail server, TheHive", "dettaglio": "Rimuovere l'e-mail da tutte le caselle, avvisare chi l'ha ricevuta, aprire un caso."}]
+      }
+    },
+    {
+      "id": "sfruttamento",
+      "numero": 4,
+      "nome": "Sfruttamento",
+      "nome_en": "Exploitation",
+      "obiettivo_attaccante": "Eseguire codice sulla postazione della vittima.",
+      "evento": {"azienda": "finedu", "descrizione": "L'impiegata apre il link: il browser non aggiornato viene sfruttato e il Red ottiene l'esecuzione di codice sulla sua postazione."},
+      "pattern": [
+        {"id": "CAPEC-98", "nome": "Phishing"}
+      ],
+      "tecniche": [
+        {"id": "T1203", "nome": "Exploitation for Client Execution"},
+        {"id": "T1059", "nome": "Command and Scripting Interpreter"}
+      ],
+      "strumenti": ["Metasploit", "DVWA"],
+      "controlli": {
+        "detection": [{"nome": "Processi anomali", "strumento": "Sysmon, Wazuh", "dettaglio": "Alert quando il browser avvia una shell o un interprete di comandi."}],
+        "prevention": [{"nome": "Patch management", "strumento": "Aggiornamenti automatici, OpenVAS", "dettaglio": "Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine."}],
+        "response": [{"nome": "Isolamento dell'host", "strumento": "Wazuh active response", "dettaglio": "Staccare la postazione dalla rete mantenendo le prove per l'analisi."}]
+      }
+    },
+    {
+      "id": "installazione",
+      "numero": 5,
+      "nome": "Installazione",
+      "nome_en": "Installation",
+      "obiettivo_attaccante": "Restare dentro anche dopo un riavvio e recuperare credenziali utili.",
+      "evento": {"azienda": "finedu", "descrizione": "Il Red crea un'attività pianificata per riaprire la sessione e trova sulla postazione le credenziali che Fin-Edu usa per collegarsi al gestionale di GestioPro."},
+      "pattern": [
+        {"id": "CAPEC-560", "nome": "Use of Known Domain Credentials"}
+      ],
+      "tecniche": [
+        {"id": "T1053.005", "nome": "Scheduled Task/Job: Scheduled Task"},
+        {"id": "T1078", "nome": "Valid Accounts"}
+      ],
+      "strumenti": ["Metasploit (moduli di persistenza)"],
+      "controlli": {
+        "detection": [{"nome": "Nuove attività pianificate", "strumento": "Sysmon, Wazuh (integrità dei file)", "dettaglio": "Alert sulla creazione di attività pianificate e su modifiche a percorsi di avvio."}],
+        "prevention": [{"nome": "EDR e privilegio minimo", "strumento": "EDR, gestore di password, MFA", "dettaglio": "Nessuna credenziale in chiaro sulle postazioni; MFA sugli accessi al fornitore."}],
+        "response": [{"nome": "Eradicazione", "strumento": "Velociraptor", "dettaglio": "Trovare e rimuovere la persistenza su tutte le postazioni, ruotare le credenziali esposte."}]
+      }
+    },
+    {
+      "id": "comando-controllo",
+      "numero": 6,
+      "nome": "Comando e controllo",
+      "nome_en": "Command and Control",
+      "obiettivo_attaccante": "Guidare da remoto le macchine compromesse senza farsi notare.",
+      "evento": {"azienda": "finedu", "descrizione": "La postazione contatta a intervalli regolari il server del Red via HTTPS, mescolandosi al traffico web normale."},
+      "pattern": [],
+      "tecniche": [
+        {"id": "T1071.001", "nome": "Application Layer Protocol: Web Protocols"}
+      ],
+      "strumenti": ["Sliver", "Metasploit"],
+      "controlli": {
+        "detection": [{"nome": "Rilevamento del beaconing", "strumento": "Zeek, RITA", "dettaglio": "Connessioni regolari e ripetute verso lo stesso host esterno sono il segno tipico di un canale C2."}],
+        "prevention": [{"nome": "Filtro del traffico in uscita", "strumento": "Firewall, DNS filtering", "dettaglio": "Le postazioni escono solo tramite proxy e verso destinazioni consentite."}],
+        "response": [{"nome": "Taglio del canale", "strumento": "Firewall, DNS sinkhole", "dettaglio": "Bloccare dominio e IP del C2 su tutta la rete."}]
+      }
+    },
+    {
+      "id": "azioni-obiettivo",
+      "numero": 7,
+      "nome": "Azioni sull'obiettivo",
+      "nome_en": "Actions on Objectives",
+      "obiettivo_attaccante": "Risalire la catena di fornitura fino all'impianto di PetroNova e manipolarlo.",
+      "evento": {"azienda": "petronova", "descrizione": "Con le credenziali rubate il Red entra nel gestionale di GestioPro, sfrutta una falla di autenticazione nota e mai corretta, inserisce codice nell'aggiornamento distribuito ai clienti e, dentro PetroNova, altera i valori di un controllore simulato."},
+      "pattern": [
+        {"id": "CAPEC-115", "nome": "Authentication Bypass"},
+        {"id": "CAPEC-186", "nome": "Malicious Software Update"}
+      ],
+      "tecniche": [
+        {"id": "T1199", "nome": "Trusted Relationship"},
+        {"id": "T1190", "nome": "Exploit Public-Facing Application"},
+        {"id": "T1195.002", "nome": "Supply Chain Compromise: Compromise Software Supply Chain"},
+        {"id": "T0831", "nome": "Manipulation of Control (ICS)"},
+        {"id": "T0826", "nome": "Loss of Availability (ICS)"}
+      ],
+      "strumenti": ["Metasploit", "Metasploitable 2", "ConPot"],
+      "varianti": [
+        {"azienda": "finedu", "nome": "Ransomware con backup cifrato", "tecniche": ["T1486", "T1490"]},
+        {"azienda": "finedu", "nome": "Cryptomining silenzioso", "tecniche": ["T1496"]},
+        {"azienda": "gestiopro", "nome": "Esfiltrazione dati via ERP", "tecniche": ["T1005", "T1041"]}
+      ],
+      "controlli": {
+        "detection": [{"nome": "Monitoraggio OT e UEBA", "strumento": "Zeek (Modbus), Wazuh", "dettaglio": "Alert su comandi di scrittura verso i controllori da host non autorizzati e su accessi anomali del fornitore."}],
+        "prevention": [{"nome": "Zero Trust e segmentazione IT/OT", "strumento": "Modello Purdue, MFA, accessi just-in-time, backup 3-2-1 immutabili", "dettaglio": "Il fornitore non ha accesso diretto alla rete OT; gli aggiornamenti sono firmati e verificati."}],
+        "response": [{"nome": "Ripristino e comunicazione", "strumento": "TheHive, backup offline", "dettaglio": "Riportare l'impianto in uno stato sicuro, ripristinare da backup puliti, notificare clienti e autorità, raccogliere le lezioni apprese."}]
+      }
+    }
+  ]
+}
