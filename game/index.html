@@ -4,20 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BrokenChain — Red Team vs Blue Team</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23e5484d%22/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23d4ff3a%22/%3E%3Crect x=%223%22 y=%223%22 width=%224%22 height=%224%22/%3E%3Crect x=%229%22 y=%229%22 width=%224%22 height=%224%22/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header class="testata">
-    <a class="marchio" href="../">BrokenChain</a>
-    <span class="sottotitolo">Red Team vs Blue Team sulla Cyber Kill Chain</span>
-    <span id="stato-rete" class="stato-rete"></span>
+<body data-tema="menu">
+  <header class="barra">
+    <a class="logo" href="./" data-az="menu" aria-label="BrokenChain, torna al menu">
+      <span class="logo-segno" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>BROKENCHAIN_</span>
+    </a>
+    <nav class="nav" aria-label="Sezioni">
+      <a href="./" data-az="menu">Gioco</a>
+      <a href="../gioco/">Regole</a>
+      <a href="../kill-chain/">Kill Chain</a>
+      <a href="../teoria/">Teoria</a>
+      <a href="../">Docs</a>
+    </nav>
+    <div class="sys" aria-hidden="true">
+      <span>SYS_TIME</span>
+      <strong id="orologio">--:--:--</strong>
+      <span id="fuso">UTC</span>
+    </div>
+    <div id="stato-rete" class="stato" aria-live="polite"></div>
   </header>
+
+  <aside class="rail" aria-hidden="true">
+    <span class="rail-tacche"><i></i><i></i><i></i></span>
+    <span class="rail-testo">RED TEAM VS BLUE TEAM</span>
+    <span class="rail-testo rail-anno">2026</span>
+    <span class="rail-tacche"><i></i><i></i></span>
+  </aside>
+
   <main id="app" aria-live="polite"></main>
+
   <footer class="piede">
-    Simulazione didattica: nessuna azione di rete reale. Tecniche secondo MITRE ATT&amp;CK.
-    <a href="../gioco/">Regolamento</a>
+    <div class="piede-righe">
+      <span>BROKENCHAIN_ · caso di studio di Sicurezza Informatica</span>
+      <span>Simulazione didattica: nessuna azione di rete reale · Tecniche MITRE ATT&amp;CK</span>
+    </div>
+    <div class="hazard" aria-hidden="true"><span>&gt; ACCESS GRANTED_</span></div>
   </footer>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
