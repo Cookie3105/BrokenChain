@@ -32,6 +32,8 @@ Zeek registra le connessioni di rete e RITA cerca quelle che si ripetono a inter
 
 *Nello scenario.* Connessioni regolari e ripetute verso lo stesso host esterno sono il segno tipico di un canale C2.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
+
 ### Prevention (CSIRT)
 
 **Filtro del traffico in uscita** — *Firewall, DNS filtering*
@@ -40,6 +42,8 @@ Le postazioni escono verso Internet solo tramite proxy e verso destinazioni cons
 
 *Nello scenario.* Le postazioni escono solo tramite proxy e verso destinazioni consentite.
 
+*NIST CSF 2.0.* PR.IR Resilienza dell'infrastruttura (Protect)
+
 ### Response (Support Unit)
 
 **Taglio del canale** — *Firewall, DNS sinkhole*
@@ -47,3 +51,5 @@ Le postazioni escono verso Internet solo tramite proxy e verso destinazioni cons
 Dominio e IP del server di comando vengono bloccati su firewall e DNS di tutta la rete, per esempio con un sinkhole. L'attaccante perde il contatto con tutte le macchine compromesse nello stesso momento.
 
 *Nello scenario.* Bloccare dominio e IP del C2 su tutta la rete.
+
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)

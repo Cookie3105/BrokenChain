@@ -11,27 +11,27 @@ e chi legge la documentazione usa le stesse parole.
 
 ## Tecniche di attacco (MITRE ATT&CK)
 
-### [T1595](https://attack.mitre.org/techniques/T1595/) Active Scanning
-
-*Scansione attiva* · Tattica ATT&CK: Reconnaissance
-
-L'attaccante interroga direttamente i sistemi della vittima, inviando pacchetti a molti indirizzi e porte, per scoprire quali host sono accesi e cosa espongono. È rapida e precisa, ma produce traffico che un IDS può notare.
-
-Nel gioco: fase 1 · Ricognizione.
-
 ### [T1589](https://attack.mitre.org/techniques/T1589/) Gather Victim Identity Information
 
 *Raccolta di informazioni sulle identità* · Tattica ATT&CK: Reconnaissance
 
-L'attaccante raccoglie nomi, ruoli e indirizzi e-mail del personale da fonti pubbliche come siti web, social network e vecchi data breach. Gli servono per scegliere chi colpire e per rendere credibile il phishing.
+L'attaccante raccoglie nomi, ruoli e indirizzi e-mail del personale da fonti pubbliche come siti web, social network e vecchi data breach. È ricognizione passiva: non tocca i sistemi della vittima, quindi il SOC non la vede.
 
 Nel gioco: fase 1 · Ricognizione.
 
-### [T1046](https://attack.mitre.org/techniques/T1046/) Network Service Discovery
+### [T1596](https://attack.mitre.org/techniques/T1596/) Search Open Technical Databases
 
-*Scoperta dei servizi di rete* · Tattica ATT&CK: Discovery
+*Ricerca in database tecnici aperti* · Tattica ATT&CK: Reconnaissance
 
-L'attaccante elenca i servizi in ascolto sugli host raggiungibili (web, posta, database, accesso remoto) e spesso ne ricava software e versione. Così individua quali servizi potrebbero essere vulnerabili.
+L'attaccante consulta database pubblici come Shodan, i registri dei certificati e il DNS per scoprire host, servizi e versioni esposti. Anche questa è ricognizione passiva: invisibile al SOC, ma meno precisa di una scansione.
+
+Nel gioco: fase 1 · Ricognizione.
+
+### [T1595](https://attack.mitre.org/techniques/T1595/) Active Scanning
+
+*Scansione attiva* · Tattica ATT&CK: Reconnaissance
+
+L'attaccante interroga direttamente i sistemi della vittima, inviando pacchetti a molti indirizzi e porte, per scoprire quali host sono accesi e cosa espongono. È ricognizione attiva: rapida e precisa, ma produce traffico che un IDS può notare.
 
 Nel gioco: fase 1 · Ricognizione.
 
@@ -55,7 +55,7 @@ Nel gioco: fase 2 · Armamento.
 
 *Spear phishing con link* · Tattica ATT&CK: Initial Access
 
-Un'e-mail scritta per una persona precisa la convince a cliccare un link verso una pagina controllata dall'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta.
+Un'e-mail scritta per una persona precisa, spesso con un tono urgente che spinge a reagire d'istinto senza ragionare, la convince a cliccare un link verso una pagina dell'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta.
 
 Nel gioco: fase 3 · Consegna.
 
@@ -233,7 +233,7 @@ Nel gioco: fase 3, fase 4.
 
 *Spear phishing* · Pattern CAPEC
 
-Variante mirata del phishing: il messaggio è personalizzato con nome, ruolo e contesto reale della vittima. È molto più credibile di un'e-mail di massa e quindi più efficace.
+Variante mirata del phishing: il messaggio usa nome, ruolo e contesto reale della vittima e spesso fa leva sull'urgenza. È molto più credibile di un'e-mail di massa e quindi più efficace.
 
 Nel gioco: fase 3.
 
@@ -278,6 +278,8 @@ Il Red non agisce per un turno: non avanza lungo la catena ma non fa rumore. Ser
 
 Il Security Operations Center sorveglia l'infrastruttura senza interruzioni: raccoglie log ed eventi in un SIEM, li correla e decide quali sono veri attacchi. Il suo valore si misura in quanto presto se ne accorge (MTTD).
 
+Funzioni del NIST CSF 2.0 coperte: Detect.
+
 #### Fase 1 · Rilevamento scansioni
 
 *Suricata*
@@ -285,6 +287,8 @@ Il Security Operations Center sorveglia l'infrastruttura senza interruzioni: rac
 Un IDS di rete come Suricata confronta il traffico con regole e soglie e segnala chi contatta molte porte o molti host in poco tempo. Trasforma la ricognizione, di solito silenziosa, in un'allerta.
 
 *Nello scenario.* Regole che segnalano molte connessioni verso porte diverse dalla stessa sorgente.
+
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
 
 #### Fase 2 · Threat intelligence
 
@@ -294,6 +298,8 @@ Le organizzazioni condividono gli indicatori di compromissione (hash di malware,
 
 *Nello scenario.* Condividere e importare indicatori (hash, domini) delle campagne note per riconoscerle subito.
 
+*NIST CSF 2.0.* DE.AE Analisi degli eventi avversi (Detect)
+
 #### Fase 3 · Analisi delle e-mail
 
 *Wazuh, log del mail server*
@@ -301,6 +307,8 @@ Le organizzazioni condividono gli indicatori di compromissione (hash di malware,
 Il SOC analizza i log del server di posta cercando mittenti che imitano domini interni, link verso domini appena registrati e invii anomali. Così il phishing viene notato anche quando supera i filtri.
 
 *Nello scenario.* Alert su mittenti simili a domini interni e su link verso domini appena registrati.
+
+*NIST CSF 2.0.* DE.AE Analisi degli eventi avversi (Detect)
 
 #### Fase 4 · Processi anomali
 
@@ -310,6 +318,8 @@ Sysmon registra quali processi vengono avviati e da quale programma; Wazuh corre
 
 *Nello scenario.* Alert quando il browser avvia una shell o un interprete di comandi.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
+
 #### Fase 5 · Nuove attività pianificate
 
 *Sysmon, Wazuh (integrità dei file)*
@@ -317,6 +327,8 @@ Sysmon registra quali processi vengono avviati e da quale programma; Wazuh corre
 Si sorvegliano attività pianificate, servizi e chiavi di avvio, cioè i punti in cui un malware si aggancia per sopravvivere ai riavvii. Il controllo d'integrità dei file segnala modifiche nei percorsi critici.
 
 *Nello scenario.* Alert sulla creazione di attività pianificate e su modifiche a percorsi di avvio.
+
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
 
 #### Fase 6 · Rilevamento del beaconing
 
@@ -326,6 +338,8 @@ Zeek registra le connessioni di rete e RITA cerca quelle che si ripetono a inter
 
 *Nello scenario.* Connessioni regolari e ripetute verso lo stesso host esterno sono il segno tipico di un canale C2.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
+
 #### Fase 7 · Monitoraggio OT e UEBA
 
 *Zeek (Modbus), Wazuh*
@@ -334,9 +348,13 @@ Si analizza il traffico industriale (per esempio Modbus) per trovare comandi di 
 
 *Nello scenario.* Alert su comandi di scrittura verso i controllori da host non autorizzati e su accessi anomali del fornitore.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect), DE.AE Analisi degli eventi avversi (Detect)
+
 ### Prevention · CSIRT
 
 Nel caso di studio il CSIRT è l'unità che mette in campo i controlli preventivi: patch, configurazioni sicure, filtri, formazione. Ogni controllo attivo su una fase rende più difficile all'attaccante superarla.
+
+Funzioni del NIST CSF 2.0 coperte: Govern, Identify, Protect.
 
 #### Fase 1 · Riduzione della superficie esposta
 
@@ -346,6 +364,8 @@ Meno servizi e informazioni sono visibili dall'esterno, meno appigli trova l'att
 
 *Nello scenario.* Esporre solo i servizi necessari; non pubblicare elenchi del personale e dei fornitori.
 
+*NIST CSF 2.0.* ID.AM Gestione degli asset (Identify), PR.PS Sicurezza delle piattaforme (Protect)
+
 #### Fase 2 · Vulnerability management
 
 *OpenVAS*
@@ -354,13 +374,17 @@ Meno servizi e informazioni sono visibili dall'esterno, meno appigli trova l'att
 
 *Nello scenario.* Se il browser è aggiornato, il payload preparato non ha più un bersaglio.
 
+*NIST CSF 2.0.* ID.RA Valutazione del rischio (Identify)
+
 #### Fase 3 · Filtro e autenticazione della posta
 
 *SPF, DKIM, DMARC, awareness*
 
-SPF, DKIM e DMARC permettono al server di posta di verificare che un'e-mail arrivi davvero dal dominio dichiarato e di scartare i falsi. La formazione del personale aggiunge l'ultima barriera: la persona che riconosce il messaggio sospetto.
+SPF, DKIM e DMARC permettono al server di posta di verificare che un'e-mail arrivi davvero dal dominio dichiarato e di scartare i falsi. La formazione insegna a fermarsi davanti a un messaggio urgente e a verificarlo, invece di reagire d'istinto.
 
 *Nello scenario.* Rifiutare le e-mail che falsificano il dominio e formare il personale a riconoscerle.
+
+*NIST CSF 2.0.* PR.PS Sicurezza delle piattaforme (Protect), PR.AT Consapevolezza e formazione (Protect)
 
 #### Fase 4 · Patch management
 
@@ -370,13 +394,17 @@ Consiste nell'installare con regolarità e in tempi brevi gli aggiornamenti di s
 
 *Nello scenario.* Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine.
 
+*NIST CSF 2.0.* PR.PS Sicurezza delle piattaforme (Protect)
+
 #### Fase 5 · EDR e privilegio minimo
 
 *EDR, gestore di password, MFA*
 
-Un EDR osserva il comportamento delle postazioni e blocca le azioni tipiche dei malware; il privilegio minimo dà a ogni utente solo i permessi indispensabili. Con password manager e MFA, una credenziale rubata non basta più per entrare.
+Un EDR osserva il comportamento delle postazioni e blocca le azioni tipiche dei malware; il privilegio minimo (RBAC) dà a ogni utente solo i permessi indispensabili. Con password manager e MFA, una credenziale rubata non basta più per entrare.
 
 *Nello scenario.* Nessuna credenziale in chiaro sulle postazioni; MFA sugli accessi al fornitore.
+
+*NIST CSF 2.0.* PR.AA Identità, autenticazione e controllo degli accessi (Protect), PR.PS Sicurezza delle piattaforme (Protect)
 
 #### Fase 6 · Filtro del traffico in uscita
 
@@ -386,17 +414,23 @@ Le postazioni escono verso Internet solo tramite proxy e verso destinazioni cons
 
 *Nello scenario.* Le postazioni escono solo tramite proxy e verso destinazioni consentite.
 
+*NIST CSF 2.0.* PR.IR Resilienza dell'infrastruttura (Protect)
+
 #### Fase 7 · Zero Trust e segmentazione IT/OT
 
-*Modello Purdue, MFA, accessi just-in-time, backup 3-2-1 immutabili*
+*Modello Purdue, MFA, accessi just-in-time, valutazione dei fornitori, backup 3-2-1 immutabili*
 
-Zero Trust significa non fidarsi di un accesso solo perché arriva da un fornitore o dalla rete interna: ogni richiesta viene verificata. La rete dell'impianto è separata da quella d'ufficio secondo il modello Purdue, gli aggiornamenti sono firmati e i backup restano offline.
+Zero Trust significa non fidarsi di un accesso solo perché arriva da un fornitore o dalla rete interna: ogni richiesta viene verificata. I fornitori vengono valutati e ricevono solo gli accessi indispensabili, la rete dell'impianto è separata da quella d'ufficio secondo il modello Purdue, gli aggiornamenti sono firmati e i backup restano offline.
 
 *Nello scenario.* Il fornitore non ha accesso diretto alla rete OT; gli aggiornamenti sono firmati e verificati.
+
+*NIST CSF 2.0.* GV.SC Gestione del rischio della supply chain (Govern), PR.AA Identità, autenticazione e controllo degli accessi (Protect), PR.IR Resilienza dell'infrastruttura (Protect)
 
 ### Response · Support Unit
 
 La Support Unit interviene quando l'attacco è in corso: contiene la minaccia, elimina la presenza dell'attaccante, ripristina i sistemi e comunica con clienti e autorità. Segue il ciclo di gestione degli incidenti della NIST SP 800-61.
+
+Funzioni del NIST CSF 2.0 coperte: Respond, Recover.
 
 #### Fase 1 · Blocco e watchlist
 
@@ -406,6 +440,8 @@ L'indirizzo che ha eseguito la scansione viene bloccato sul firewall e inserito 
 
 *Nello scenario.* Bloccare l'IP sorgente e metterlo sotto osservazione per le fasi successive.
 
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)
+
 #### Fase 2 · Aggiornamento firme
 
 *Wazuh, Suricata*
@@ -413,6 +449,8 @@ L'indirizzo che ha eseguito la scansione viene bloccato sul firewall e inserito 
 Gli indicatori ricevuti diventano nuove regole per IDS e SIEM, così il prossimo tentativo viene riconosciuto in automatico. È il modo in cui la difesa impara dalle informazioni raccolte.
 
 *Nello scenario.* Caricare le nuove firme e gli IoC ricevuti nei sistemi di rilevamento.
+
+*NIST CSF 2.0.* ID.IM Miglioramento (Identify)
 
 #### Fase 3 · Quarantena
 
@@ -422,6 +460,8 @@ L'e-mail malevola viene tolta da tutte le caselle che l'hanno ricevuta e chi l'h
 
 *Nello scenario.* Rimuovere l'e-mail da tutte le caselle, avvisare chi l'ha ricevuta, aprire un caso.
 
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)
+
 #### Fase 4 · Isolamento dell'host
 
 *Wazuh active response*
@@ -429,6 +469,8 @@ L'e-mail malevola viene tolta da tutte le caselle che l'hanno ricevuta e chi l'h
 La postazione compromessa viene scollegata dalla rete ma resta accesa, per conservare le prove in memoria. L'attaccante perde il controllo della macchina e non può usarla per raggiungere altri sistemi.
 
 *Nello scenario.* Staccare la postazione dalla rete mantenendo le prove per l'analisi.
+
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)
 
 #### Fase 5 · Eradicazione
 
@@ -438,6 +480,8 @@ Con strumenti forensi come Velociraptor si cercano gli stessi artefatti su tutte
 
 *Nello scenario.* Trovare e rimuovere la persistenza su tutte le postazioni, ruotare le credenziali esposte.
 
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)
+
 #### Fase 6 · Taglio del canale
 
 *Firewall, DNS sinkhole*
@@ -446,10 +490,14 @@ Dominio e IP del server di comando vengono bloccati su firewall e DNS di tutta l
 
 *Nello scenario.* Bloccare dominio e IP del C2 su tutta la rete.
 
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)
+
 #### Fase 7 · Ripristino e comunicazione
 
-*TheHive, backup offline*
+*TheHive, backup offline, notifiche NIS2 e GDPR*
 
-Si riporta l'impianto in uno stato sicuro, si ripristinano i sistemi da backup puliti e si avvisano clienti e autorità come richiede la normativa. L'incidente si chiude con le lezioni apprese, che migliorano le difese.
+Si riporta l'impianto in uno stato sicuro, si ripristinano i sistemi da backup puliti e si raccolgono le lezioni apprese. PetroNova è un soggetto NIS2: invia a CSIRT Italia il pre-allarme entro 24 ore, la notifica entro 72 ore e la relazione finale entro un mese; se sono coinvolti dati personali avvisa anche il Garante entro 72 ore (GDPR).
 
 *Nello scenario.* Riportare l'impianto in uno stato sicuro, ripristinare da backup puliti, notificare clienti e autorità, raccogliere le lezioni apprese.
+
+*NIST CSF 2.0.* RC.RP Esecuzione del piano di ripristino (Recover), RS.CO Segnalazione e comunicazione (Respond), RC.CO Comunicazione del ripristino (Recover)

@@ -42,6 +42,8 @@ Sysmon registra quali processi vengono avviati e da quale programma; Wazuh corre
 
 *Nello scenario.* Alert quando il browser avvia una shell o un interprete di comandi.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
+
 ### Prevention (CSIRT)
 
 **Patch management** — *Aggiornamenti automatici, OpenVAS*
@@ -50,6 +52,8 @@ Consiste nell'installare con regolarità e in tempi brevi gli aggiornamenti di s
 
 *Nello scenario.* Il browser aggiornato chiude la vulnerabilità sfruttata: è il controllo che avrebbe fermato tutto all'origine.
 
+*NIST CSF 2.0.* PR.PS Sicurezza delle piattaforme (Protect)
+
 ### Response (Support Unit)
 
 **Isolamento dell'host** — *Wazuh active response*
@@ -57,3 +61,5 @@ Consiste nell'installare con regolarità e in tempi brevi gli aggiornamenti di s
 La postazione compromessa viene scollegata dalla rete ma resta accesa, per conservare le prove in memoria. L'attaccante perde il controllo della macchina e non può usarla per raggiungere altri sistemi.
 
 *Nello scenario.* Staccare la postazione dalla rete mantenendo le prove per l'analisi.
+
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)

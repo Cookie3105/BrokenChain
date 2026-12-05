@@ -8,7 +8,7 @@ sotto forma di gioco **Red Team vs Blue Team**.
 - **Cyber Kill Chain** a 7 fasi, con i controlli che interrompono ogni fase
 - Obiettivo difensivo in tre parti: **Detection (SOC)**, **Prevention (CSIRT)**, **Response (Support Unit)**
 - **Report cronologico** degli eventi della Kill Chain
-- **Schede** di due righe per ogni attacco e ogni difesa, e un **tutorial** in nove passi dentro il gioco
+- **Schede** di due righe per ogni attacco e ogni difesa, e un **tutorial** in dieci passi dentro il gioco
 - Strumenti open source (GitHub, Kali Linux) usati **solo in laboratorio isolato**
 
 ## Struttura

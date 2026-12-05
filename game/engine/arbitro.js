@@ -5,17 +5,20 @@ import { creaPartita, registraMossa, prontoPerRisolvere, risolviTurno, vistaPer 
 
 export class Arbitro {
   // destinatari: { red: (vista) => void, blu: (vista) => void }
-  constructor(dati, destinatari) {
+  // opzioni: { approccio: "grey" | "white" } scelto nella Fase 0 da chi ospita
+  constructor(dati, destinatari, opzioni = {}) {
     this.dati = dati;
     this.destinatari = destinatari;
+    this.opzioni = opzioni;
     this.stato = null;
   }
 
   vistaAttesa(ruolo) {
+    const approccio = (this.dati.regole.approcci.find((a) => a.id === this.opzioni.approccio) || this.dati.regole.approcci[0]).nome;
     if (ruolo === "red") {
-      return { ruolo, sceltaMissione: true, missioni: this.dati.regole.missioni };
+      return { ruolo, approccio, sceltaMissione: true, missioni: this.dati.regole.missioni };
     }
-    return { ruolo, attesaMissione: true };
+    return { ruolo, approccio, attesaMissione: true };
   }
 
   pubblica() {
@@ -29,7 +32,7 @@ export class Arbitro {
   ricevi(ruolo, messaggio) {
     if (messaggio.tipo === "missione") {
       if (ruolo !== "red" || this.stato) return "Mossa non valida.";
-      this.stato = creaPartita(this.dati, { missione: messaggio.id });
+      this.stato = creaPartita(this.dati, { missione: messaggio.id, approccio: this.opzioni.approccio });
       this.pubblica();
       return null;
     }

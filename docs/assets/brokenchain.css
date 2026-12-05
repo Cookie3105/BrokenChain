@@ -1,0 +1,245 @@
+/* BrokenChain — la documentazione con lo stesso stile cyber-brutalista del gioco.
+   Stessi colori, stessi due font (Anton per i titoli, JetBrains Mono per il resto),
+   angoli vivi, pannelli con tacche agli angoli e scala di spaziatura a multipli di 8px. */
+
+@font-face { font-family: "Anton"; src: url("fonts/anton.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root,
+[data-md-color-scheme="slate"] {
+  --bc-bg: #090a07;
+  --bc-pan: #0e100b;
+  --bc-pan-2: #13160e;
+  --bc-linea: #23281b;
+  --bc-linea-forte: #3a4228;
+  --bc-testo: #eef1e4;
+  --bc-tenue: #868c76;
+  --bc-lime: #d4ff3a;
+  --bc-ciano: #3ef0e0;
+  --bc-red: #ff4b3a;
+  --bc-blu: #4c9bff;
+  --bc-ambra: #ffb347;
+  --bc-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+
+  --md-text-font: "JetBrains Mono";
+  --md-code-font: "JetBrains Mono";
+  --md-default-bg-color: var(--bc-bg);
+  --md-default-bg-color--light: rgba(9, 10, 7, 0.7);
+  --md-default-fg-color: var(--bc-testo);
+  --md-default-fg-color--light: #c3c8b4;
+  --md-default-fg-color--lighter: var(--bc-tenue);
+  --md-default-fg-color--lightest: var(--bc-linea-forte);
+  --md-primary-fg-color: var(--bc-bg);
+  --md-primary-fg-color--light: var(--bc-pan);
+  --md-primary-fg-color--dark: var(--bc-bg);
+  --md-primary-bg-color: var(--bc-testo);
+  --md-primary-bg-color--light: var(--bc-tenue);
+  --md-accent-fg-color: var(--bc-lime);
+  --md-accent-fg-color--transparent: rgba(212, 255, 58, 0.1);
+  --md-accent-bg-color: var(--bc-bg);
+  --md-typeset-color: var(--bc-testo);
+  --md-typeset-a-color: var(--bc-lime);
+  --md-typeset-mark-color: rgba(212, 255, 58, 0.25);
+  --md-typeset-table-color: var(--bc-linea);
+  --md-typeset-table-color--light: var(--bc-pan-2);
+  --md-code-bg-color: var(--bc-pan);
+  --md-code-fg-color: var(--bc-testo);
+  --md-code-hl-color: rgba(212, 255, 58, 0.12);
+  --md-footer-bg-color: var(--bc-bg);
+  --md-footer-bg-color--dark: var(--bc-bg);
+  --md-footer-fg-color: var(--bc-testo);
+  --md-footer-fg-color--light: var(--bc-tenue);
+  --md-footer-fg-color--lighter: var(--bc-tenue);
+  --md-shadow-z1: none;
+  --md-shadow-z2: none;
+  --md-shadow-z3: none;
+  --md-mermaid-font-family: "JetBrains Mono", monospace;
+  --md-mermaid-edge-color: var(--bc-lime);
+  --md-mermaid-node-bg-color: var(--bc-pan);
+  --md-mermaid-node-fg-color: var(--bc-testo);
+  --md-mermaid-label-bg-color: var(--bc-bg);
+  --md-mermaid-label-fg-color: var(--bc-testo);
+  --md-mermaid-sequence-actor-bg-color: var(--bc-pan);
+  --md-mermaid-sequence-actor-fg-color: var(--bc-testo);
+  --md-mermaid-sequence-actor-border-color: var(--bc-lime);
+}
+
+/* Griglia di fondo, come nel gioco */
+body {
+  background-color: var(--bc-bg);
+  background-image:
+    linear-gradient(rgba(212, 255, 58, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212, 255, 58, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-attachment: fixed;
+}
+::selection { background: var(--bc-lime); color: var(--bc-bg); }
+:focus-visible { outline-color: var(--bc-lime); }
+
+/* ---------- Barra superiore e schede ---------- */
+.md-header {
+  background: rgba(9, 10, 7, 0.94);
+  border-bottom: 1px solid var(--bc-linea);
+  backdrop-filter: blur(6px);
+}
+.md-header--shadow { box-shadow: none; }
+.md-header__inner { padding: 0; }
+.md-header__button.md-logo {
+  align-self: stretch; display: flex; align-items: center;
+  margin: 0; padding: 0 0.8rem; background: var(--bc-lime);
+}
+.md-header__button.md-logo img, .md-header__button.md-logo svg { height: 0.9rem; width: auto; }
+.md-header__title { font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.7rem; }
+.md-header__topic:first-child { font-weight: 800; }
+.md-search__form { border-radius: 0; background: var(--bc-pan); border: 1px solid var(--bc-linea); }
+.md-search__input { font-size: 0.65rem; }
+.md-search__input::placeholder { color: var(--bc-tenue); text-transform: uppercase; letter-spacing: 0.1em; }
+.md-source { font-size: 0.6rem; }
+
+.md-tabs { background: var(--bc-bg); border-bottom: 1px solid var(--bc-linea); }
+.md-tabs__item { height: 2.4rem; padding: 0 0.6rem; }
+.md-tabs__link {
+  margin-top: 0.75rem; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--bc-testo); opacity: 1;
+}
+.md-tabs__item + .md-tabs__item .md-tabs__link::before { content: "+"; margin-right: 0.6rem; color: var(--bc-lime); }
+.md-tabs__link:hover, .md-tabs__item--active .md-tabs__link { color: var(--bc-lime); }
+
+/* ---------- Navigazione laterale ---------- */
+.md-nav { font-size: 0.62rem; }
+.md-nav__title { text-transform: uppercase; letter-spacing: 0.12em; color: var(--bc-tenue); }
+.md-nav__item--section > .md-nav__link { text-transform: uppercase; letter-spacing: 0.12em; color: var(--bc-lime); }
+.md-nav__link--active, .md-nav__link:hover { color: var(--bc-lime); }
+.md-nav__link--active { font-weight: 700; }
+.md-nav--secondary .md-nav__title { background: transparent; box-shadow: none; }
+.md-sidebar__scrollwrap { scrollbar-color: var(--bc-linea-forte) transparent; }
+
+/* ---------- Contenuto ---------- */
+.md-content__inner { padding-bottom: 2.4rem; }
+.md-typeset { font-size: 0.7rem; line-height: 1.75; }
+.md-typeset h1 {
+  font-family: var(--bc-display); font-weight: 400; text-transform: uppercase;
+  font-size: 2.6rem; line-height: 0.95; letter-spacing: 0.005em; color: var(--bc-testo);
+  margin: 0 0 1.2rem;
+}
+.md-typeset h2 {
+  display: flex; align-items: baseline; gap: 0.6rem;
+  font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  margin: 2.4rem 0 1rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--bc-linea);
+}
+.md-typeset h2::before { content: "/"; color: var(--bc-lime); }
+.md-typeset h3 { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--bc-lime); margin: 1.8rem 0 0.6rem; }
+.md-typeset h4 { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 1.4rem 0 0.4rem; }
+.md-typeset a { text-underline-offset: 3px; }
+.md-typeset a:hover { color: var(--bc-testo); }
+.md-typeset .headerlink { color: var(--bc-linea-forte); }
+.md-typeset blockquote { border-left: 2px solid var(--bc-lime); color: var(--bc-lime); text-transform: uppercase; letter-spacing: 0.02em; }
+.md-typeset hr { border-bottom: 1px solid var(--bc-linea); }
+
+/* Tabelle come quelle del report nel gioco */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--bc-linea); border-radius: 0; box-shadow: none;
+  font-size: 0.62rem; background: var(--bc-pan);
+}
+.md-typeset table:not([class]) th {
+  background: var(--bc-pan-2); color: var(--bc-tenue); font-weight: 500;
+  font-size: 0.52rem; text-transform: uppercase; letter-spacing: 0.12em;
+  border-bottom: 1px solid var(--bc-linea);
+}
+.md-typeset table:not([class]) td { border-top: 1px solid var(--bc-linea); vertical-align: top; }
+.md-typeset table:not([class]) tbody tr:hover { background: var(--bc-pan-2); box-shadow: none; }
+
+/* Codice */
+.md-typeset code { border-radius: 0; padding: 0.05em 0.35em; border: 1px solid var(--bc-linea); }
+.md-typeset pre > code { border: 0; }
+.md-typeset pre { border: 1px solid var(--bc-linea); }
+.md-typeset .highlight { position: relative; }
+
+/* Pannelli HUD: tacche verdi agli angoli (admonition, details, diagrammi) */
+.md-typeset .admonition,
+.md-typeset details {
+  position: relative; border-radius: 0; border: 1px solid var(--bc-linea); border-left-width: 1px;
+  background: var(--bc-pan); box-shadow: none; font-size: 0.66rem;
+}
+.md-typeset .admonition::after,
+.md-typeset details::after,
+.md-typeset .mermaid::after {
+  content: ""; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px;
+  border: 0 solid var(--bc-lime); border-bottom-width: 2px; border-right-width: 2px; pointer-events: none;
+}
+.md-typeset .admonition-title,
+.md-typeset summary {
+  background: transparent !important; border: 0; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.56rem;
+}
+.md-typeset .admonition-title::before,
+.md-typeset summary::before { background-color: var(--bc-lime); }
+.md-typeset .admonition[class], .md-typeset details[class] { border-color: var(--bc-linea); }
+.md-typeset .tip > .admonition-title::before, .md-typeset .tip > summary::before { background-color: var(--bc-lime); }
+.md-typeset .admonition.note, .md-typeset .admonition.info, .md-typeset details.note, .md-typeset details.info { border-left: 2px solid var(--bc-ciano); }
+.md-typeset .note > .admonition-title::before, .md-typeset .info > .admonition-title::before,
+.md-typeset .note > summary::before, .md-typeset .info > summary::before { background-color: var(--bc-ciano); }
+.md-typeset .admonition.tip, .md-typeset details.tip { border-left: 2px solid var(--bc-lime); }
+.md-typeset .admonition.warning, .md-typeset details.warning { border-left: 2px solid var(--bc-ambra); }
+.md-typeset .warning > .admonition-title::before, .md-typeset .warning > summary::before { background-color: var(--bc-ambra); }
+.md-typeset .admonition.danger, .md-typeset details.danger { border-left: 2px solid var(--bc-red); }
+.md-typeset .danger > .admonition-title::before, .md-typeset .danger > summary::before { background-color: var(--bc-red); }
+
+/* Diagrammi Mermaid su pannello */
+.md-typeset .mermaid { position: relative; padding: 1rem; background: var(--bc-pan); border: 1px solid var(--bc-linea); }
+
+/* Pulsanti come quelli del gioco */
+.md-typeset .md-button {
+  border-radius: 0; border: 1px solid var(--bc-lime); color: var(--bc-lime);
+  font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 0.7rem 1.2rem; transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.md-typeset .md-button::after { content: " ↗"; }
+.md-typeset .md-button--primary { background: var(--bc-lime); color: var(--bc-bg); }
+.md-typeset .md-button:hover, .md-typeset .md-button:focus {
+  background: var(--bc-lime); color: var(--bc-bg); border-color: var(--bc-lime);
+  transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--bc-linea-forte);
+}
+
+/* ---------- Pagina iniziale ---------- */
+.md-typeset .bc-eroe { padding: 1.2rem 0 0.8rem; }
+.md-typeset .bc-etichetta { font-size: 0.55rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-tenue); margin: 0; }
+.md-typeset .bc-display {
+  font-family: var(--bc-display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(3rem, 9vw, 6.4rem); line-height: 0.9; margin: 0.6rem 0 0;
+}
+.md-typeset .bc-sotto { color: var(--bc-lime); text-transform: uppercase; font-size: 0.85rem; line-height: 1.45; margin: 1.2rem 0 0; }
+.md-typeset .bc-azioni { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; }
+.md-typeset .bc-azioni .md-button { margin: 0; }
+
+/* ---------- Piè di pagina con nastro di pericolo ---------- */
+.md-footer { border-top: 1px solid var(--bc-linea); }
+.md-footer__link { opacity: 1; }
+.md-footer__title { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6rem; }
+.md-footer-meta { background: var(--bc-bg); border-top: 1px solid var(--bc-linea); }
+.md-copyright { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--bc-tenue); }
+.bc-hazard {
+  height: 2.2rem; display: grid; place-items: center;
+  background: repeating-linear-gradient(-45deg, var(--bc-lime) 0 18px, var(--bc-bg) 18px 36px);
+}
+.bc-hazard span {
+  background: var(--bc-bg); color: var(--bc-lime); padding: 0.4rem 2.4rem; font-size: 0.6rem; letter-spacing: 0.16em;
+  border-left: 1px solid var(--bc-lime); border-right: 1px solid var(--bc-lime);
+}
+
+/* Pulsante «torna su» */
+.md-top { border-radius: 0; background: var(--bc-lime); color: var(--bc-bg); box-shadow: none; }
+
+@media screen and (max-width: 76.2344em) {
+  .md-nav--primary .md-nav__title { background: var(--bc-pan); }
+  .md-nav--primary .md-nav__title[for="__drawer"] { background: var(--bc-lime); color: var(--bc-bg); }
+  .md-typeset h1 { font-size: 2rem; }
+}
+
+@media print {
+  .bc-hazard { display: none; }
+  body { background: #fff; }
+}
+
+/* Titolo presente per lettori di schermo e motori di ricerca, nascosto alla vista */
+.md-typeset h1.bc-nascosto { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

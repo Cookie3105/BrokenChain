@@ -4,23 +4,23 @@
     "consultato": "2026-12-05"
   },
   "tecniche": {
-    "T1595": {
-      "nome": "Active Scanning",
-      "nome_it": "Scansione attiva",
-      "tattica": "Reconnaissance",
-      "descrizione": "L'attaccante interroga direttamente i sistemi della vittima, inviando pacchetti a molti indirizzi e porte, per scoprire quali host sono accesi e cosa espongono. È rapida e precisa, ma produce traffico che un IDS può notare."
-    },
     "T1589": {
       "nome": "Gather Victim Identity Information",
       "nome_it": "Raccolta di informazioni sulle identità",
       "tattica": "Reconnaissance",
-      "descrizione": "L'attaccante raccoglie nomi, ruoli e indirizzi e-mail del personale da fonti pubbliche come siti web, social network e vecchi data breach. Gli servono per scegliere chi colpire e per rendere credibile il phishing."
+      "descrizione": "L'attaccante raccoglie nomi, ruoli e indirizzi e-mail del personale da fonti pubbliche come siti web, social network e vecchi data breach. È ricognizione passiva: non tocca i sistemi della vittima, quindi il SOC non la vede."
     },
-    "T1046": {
-      "nome": "Network Service Discovery",
-      "nome_it": "Scoperta dei servizi di rete",
-      "tattica": "Discovery",
-      "descrizione": "L'attaccante elenca i servizi in ascolto sugli host raggiungibili (web, posta, database, accesso remoto) e spesso ne ricava software e versione. Così individua quali servizi potrebbero essere vulnerabili."
+    "T1596": {
+      "nome": "Search Open Technical Databases",
+      "nome_it": "Ricerca in database tecnici aperti",
+      "tattica": "Reconnaissance",
+      "descrizione": "L'attaccante consulta database pubblici come Shodan, i registri dei certificati e il DNS per scoprire host, servizi e versioni esposti. Anche questa è ricognizione passiva: invisibile al SOC, ma meno precisa di una scansione."
+    },
+    "T1595": {
+      "nome": "Active Scanning",
+      "nome_it": "Scansione attiva",
+      "tattica": "Reconnaissance",
+      "descrizione": "L'attaccante interroga direttamente i sistemi della vittima, inviando pacchetti a molti indirizzi e porte, per scoprire quali host sono accesi e cosa espongono. È ricognizione attiva: rapida e precisa, ma produce traffico che un IDS può notare."
     },
     "T1587.001": {
       "nome": "Develop Capabilities: Malware",
@@ -38,7 +38,7 @@
       "nome": "Phishing: Spearphishing Link",
       "nome_it": "Spear phishing con link",
       "tattica": "Initial Access",
-      "descrizione": "Un'e-mail scritta per una persona precisa la convince a cliccare un link verso una pagina controllata dall'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta."
+      "descrizione": "Un'e-mail scritta per una persona precisa, spesso con un tono urgente che spinge a reagire d'istinto senza ragionare, la convince a cliccare un link verso una pagina dell'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta."
     },
     "T1189": {
       "nome": "Drive-by Compromise",
@@ -167,7 +167,7 @@
     "CAPEC-163": {
       "nome": "Spear Phishing",
       "nome_it": "Spear phishing",
-      "descrizione": "Variante mirata del phishing: il messaggio è personalizzato con nome, ruolo e contesto reale della vittima. È molto più credibile di un'e-mail di massa e quindi più efficace."
+      "descrizione": "Variante mirata del phishing: il messaggio usa nome, ruolo e contesto reale della vittima e spesso fa leva sull'urgenza. È molto più credibile di un'e-mail di massa e quindi più efficace."
     },
     "CAPEC-560": {
       "nome": "Use of Known Domain Credentials",
@@ -189,6 +189,64 @@
     "attendi": {
       "nome": "Resta fermo",
       "descrizione": "Il Red non agisce per un turno: non avanza lungo la catena ma non fa rumore. Serve ad aspettare che scada un controllo del CSIRT o che la Support Unit si sia già mossa."
+    }
+  },
+  "csf": {
+    "GV.SC": {
+      "funzione": "Govern",
+      "nome": "Gestione del rischio della supply chain"
+    },
+    "ID.AM": {
+      "funzione": "Identify",
+      "nome": "Gestione degli asset"
+    },
+    "ID.RA": {
+      "funzione": "Identify",
+      "nome": "Valutazione del rischio"
+    },
+    "ID.IM": {
+      "funzione": "Identify",
+      "nome": "Miglioramento"
+    },
+    "PR.AA": {
+      "funzione": "Protect",
+      "nome": "Identità, autenticazione e controllo degli accessi"
+    },
+    "PR.AT": {
+      "funzione": "Protect",
+      "nome": "Consapevolezza e formazione"
+    },
+    "PR.PS": {
+      "funzione": "Protect",
+      "nome": "Sicurezza delle piattaforme"
+    },
+    "PR.IR": {
+      "funzione": "Protect",
+      "nome": "Resilienza dell'infrastruttura"
+    },
+    "DE.CM": {
+      "funzione": "Detect",
+      "nome": "Monitoraggio continuo"
+    },
+    "DE.AE": {
+      "funzione": "Detect",
+      "nome": "Analisi degli eventi avversi"
+    },
+    "RS.MI": {
+      "funzione": "Respond",
+      "nome": "Mitigazione dell'incidente"
+    },
+    "RS.CO": {
+      "funzione": "Respond",
+      "nome": "Segnalazione e comunicazione"
+    },
+    "RC.RP": {
+      "funzione": "Recover",
+      "nome": "Esecuzione del piano di ripristino"
+    },
+    "RC.CO": {
+      "funzione": "Recover",
+      "nome": "Comunicazione del ripristino"
     }
   }
 }

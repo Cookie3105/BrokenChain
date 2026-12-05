@@ -1,4 +1,16 @@
-# BrokenChain — Operazione Catena Spezzata
+# BrokenChain — Operazione Catena Spezzata { .bc-nascosto }
+
+<div class="bc-eroe" markdown>
+<p class="bc-etichetta">&gt; Caso di studio · Sicurezza Informatica · Red Team vs Blue Team</p>
+<p class="bc-display">Catena<br>Spezzata</p>
+<p class="bc-sotto">Non si attacca un'azienda.<br>Si attacca una catena.</p>
+
+<div class="bc-azioni" markdown>
+[Gioca ora](gioca/){ .md-button .md-button--primary }
+[Regole del gioco](gioco/index.md){ .md-button }
+[Schede di attacchi e difese](kill-chain/glossario.md){ .md-button }
+</div>
+</div>
 
 > *Non serve un hacker geniale. Basta una mail aperta, un browser non aggiornato e un backup nel posto sbagliato.*
 
@@ -20,7 +32,7 @@ flowchart LR
 | [Teoria](teoria/index.md) | Pattern di attacco, MITRE ATT&CK, Kill Chain, difesa in profondità |
 | [Kill Chain](kill-chain/index.md) | Ogni fase con pattern, tecnica, strumenti e controlli |
 | [Difesa](difesa/index.md) | Detection (SOC), Prevention (CSIRT), Response (Support Unit) |
-| [Laboratorio](laboratorio/index.md) | Regole di ingaggio e setup del laboratorio isolato |
+| [Laboratorio](laboratorio/index.md) | Fase 0: regole di ingaggio, perimetro e approccio dell'assessment |
 | [Gioco](gioco/index.md) | Red Team vs Blue Team, giocabile da due PC · [gioca subito](gioca/) |
 | [Report](report/index.md) | Ordine cronologico degli eventi della Kill Chain |
 | [Sviluppo](sviluppo/index.md) | Diario del progetto e registro delle decisioni |
