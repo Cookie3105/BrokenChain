@@ -53,8 +53,21 @@ nav:
       - Le tre aziende: scenario/index.md
   - Teoria:
       - Panoramica: teoria/index.md
+      - Pattern di attacco: teoria/pattern-di-attacco.md
+      - MITRE ATT&CK: teoria/mitre-attack.md
+      - Cyber Kill Chain: teoria/kill-chain.md
+      - Difesa in profondità: teoria/difesa-in-profondita.md
+      - Gestione degli incidenti: teoria/gestione-incidenti.md
+      - Attacchi alla supply chain: teoria/supply-chain.md
   - Kill Chain:
       - Mappatura: kill-chain/index.md
+      - 1. Ricognizione: kill-chain/1-ricognizione.md
+      - 2. Armamento: kill-chain/2-armamento.md
+      - 3. Consegna: kill-chain/3-consegna.md
+      - 4. Sfruttamento: kill-chain/4-sfruttamento.md
+      - 5. Installazione: kill-chain/5-installazione.md
+      - 6. Comando e controllo: kill-chain/6-comando-controllo.md
+      - 7. Azioni sull'obiettivo: kill-chain/7-azioni-obiettivo.md
   - Difesa:
       - SOC, CSIRT e Support Unit: difesa/index.md
   - Laboratorio:
