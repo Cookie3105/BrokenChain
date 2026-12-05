@@ -1,5 +1,19 @@
 {
   "turni_massimi": 16,
+  "approcci": [
+    {
+      "id": "grey",
+      "nome": "Grey box",
+      "descrizione": "Conoscenza parziale: il Red sa chi è il bersaglio ma deve scoprire da sé servizi, persone e fornitori. Si parte dalla ricognizione.",
+      "fasi_note": 0
+    },
+    {
+      "id": "white",
+      "nome": "White box",
+      "descrizione": "Architettura e software noti in anticipo, come in un assessment con documentazione completa. La ricognizione è già fatta: il Red parte dall'armamento.",
+      "fasi_note": 1
+    }
+  ],
   "prevenzione": {
     "durata_turni": 3,
     "massimo_attivi": 2,
@@ -7,11 +21,19 @@
   },
   "risposta": {
     "arretramento_massimo": 2,
-    "recupero_turni": 1
+    "recupero_turni": 2
   },
   "rilevamento": {
     "probabilita_per_rumore": 0.2,
     "falso_positivo": 0.2
+  },
+  "correlazione_siem": {
+    "soglia": 5,
+    "decadimento": 1,
+    "cancella_tracce": 2
+  },
+  "ricognizione_passiva": {
+    "successo": 0.5
   },
   "cancella_tracce": {
     "usi": 2,
@@ -21,9 +43,9 @@
     }
   },
   "rumore": {
+    "T1589": 0,
+    "T1596": 0,
     "T1595": 2,
-    "T1589": 1,
-    "T1046": 2,
     "T1587.001": 1,
     "T1588": 1,
     "T1566.002": 2,
@@ -53,6 +75,17 @@
           "rumore": 3,
           "testo": "Alterazione dei valori del controllore simulato di PetroNova"
         }
+      ],
+      "impatto": 5,
+      "impatto_motivo": "Infrastruttura critica del settore energia: un controllore manipolato ha conseguenze fisiche e sulla sicurezza delle persone.",
+      "proprieta_violate": [
+        "Integrità",
+        "Disponibilità",
+        "Resilienza sistemica"
+      ],
+      "domini": [
+        "Cyber",
+        "Fisico"
       ]
     },
     {
@@ -73,6 +106,16 @@
           "rumore": 2,
           "testo": "Esfiltrazione dei dati gestionali"
         }
+      ],
+      "impatto": 4,
+      "impatto_motivo": "Dati di tutti i clienti del gestionale: violazione della riservatezza con obbligo di notifica (GDPR) e danno di fiducia lungo la catena.",
+      "proprieta_violate": [
+        "Confidenzialità",
+        "Integrità dell'informazione"
+      ],
+      "domini": [
+        "Cyber",
+        "Informativo"
       ]
     },
     {
@@ -93,6 +136,18 @@
           "rumore": 3,
           "testo": "Cifratura della file share"
         }
+      ],
+      "impatto": 4,
+      "impatto_motivo": "La scuola si ferma e il backup sulla stessa share non serve: senza copie separate i dati sono persi.",
+      "proprieta_violate": [
+        "Disponibilità",
+        "Integrità",
+        "Resilienza sistemica"
+      ],
+      "domini": [
+        "Cyber",
+        "Informativo",
+        "Cognitivo"
       ]
     },
     {
@@ -113,7 +168,35 @@
           "rumore": 1,
           "testo": "Il miner gira per settimane senza essere notato"
         }
+      ],
+      "impatto": 2,
+      "impatto_motivo": "Nessun dato rubato né perso: rallentamenti e costi energetici, ma il canale resta aperto per attacchi peggiori.",
+      "proprieta_violate": [
+        "Disponibilità"
+      ],
+      "domini": [
+        "Cyber"
       ]
     }
-  ]
+  ],
+  "rischio": {
+    "livelli": [
+      [
+        4,
+        "Basso"
+      ],
+      [
+        9,
+        "Medio"
+      ],
+      [
+        16,
+        "Alto"
+      ],
+      [
+        25,
+        "Critico"
+      ]
+    ]
+  }
 }

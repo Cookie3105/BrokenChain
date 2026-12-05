@@ -23,6 +23,8 @@ const g = {
   selezione: { turno: 0, prevenzione: null, monitora: null, risposta: null },
   sceltaRuolo: "red",
   livello: "intermedio",
+  approccio: "grey",
+  roe: localStorage.getItem("brokenchain-roe") === "1",   // regole di ingaggio accettate
   schermata: "menu",
   memoriaIA: {},
   infoRete: "",
@@ -45,6 +47,7 @@ const sezione = (num, titolo, destra = "") =>
 const schedaTecnica = (id) => g.dati.glossario.tecniche[id] || { nome: id, nome_it: "", tattica: "", descrizione: "" };
 const nomeTecnica = (id) => { const t = schedaTecnica(id); return t.nome_it || t.nome; };
 const controlloDi = (fase, unita) => g.dati.killchain.fasi[fase - 1].controlli[unita][0];
+const nomeApproccio = () => (g.dati.regole.approcci.find((a) => a.id === g.approccio) || g.dati.regole.approcci[0]).nome;
 
 // ---------- Orologio della barra ----------
 
@@ -165,7 +168,7 @@ function menu() {
           <button class="btn btn-grande" data-az="vai-solo">Gioca ora</button>
           <button class="btn btn-vuoto btn-grande" data-tutorial>Tutorial</button>
         </div>
-        <p class="eroe-link">Prima partita? Il tutorial spiega tutto in nove passi. <a href="../gioco/">Regolamento completo</a></p>
+        <p class="eroe-link">Prima partita? Il tutorial spiega tutto in dieci passi. <a href="../gioco/">Regolamento completo</a></p>
       </div>
       ${visualeCatena()}
     </section>
@@ -223,6 +226,33 @@ function sceltaRuoloHtml() {
   </div>`;
 }
 
+// Fase 0: regole di ingaggio e approccio dell'assessment, prima di ogni partita.
+function fase0Html(multi) {
+  const schede = g.dati.regole.approcci.map((a) => `
+    <button class="scheda" data-az="approccio" data-v="${a.id}" aria-pressed="${g.approccio === a.id}">
+      <span class="etichetta">Approccio · ${a.fasi_note ? "fase 1 già nota" : "si parte dalla fase 1"}</span>
+      <span class="scheda-titolo" style="font-size:28px">${esc(a.nome)}</span>
+      <span class="scheda-testo">${esc(a.descrizione)}</span>
+    </button>`).join("");
+  return `
+    <section class="blocco">${sezione("00", "Fase 0 · Pianificazione e regole di ingaggio")}
+      <p class="tenue" style="margin-bottom:16px;max-width:76ch">Prima di ogni assessment si concordano perimetro, regole e livello di conoscenza dell'attaccante.${multi ? " L'approccio lo decide chi crea la partita." : ""}</p>
+      <div class="griglia-2">${schede}</div>
+      <label class="consenso${g.roe ? " ok" : ""}">
+        <input type="checkbox" id="roe" ${g.roe ? "checked" : ""}>
+        <span><strong>Regola d'oro.</strong> Dichiaro che userò le tecniche di questo caso di studio solo in simulazione o nel laboratorio isolato e autorizzato, a fini didattici. Usarle fuori dal perimetro concordato è una violazione etica e un reato (art. 615-ter c.p., accesso abusivo a un sistema informatico).</span>
+      </label>
+    </section>`;
+}
+
+function serveConsenso() {
+  if (g.roe) return false;
+  g.errore = "Accetta le regole di ingaggio della Fase 0 prima di iniziare.";
+  g.schermata === "multi" ? menuMulti() : menuSolo();
+  document.getElementById("roe")?.closest(".consenso")?.scrollIntoView({ block: "center" });
+  return true;
+}
+
 function menuSolo() {
   g.schermata = "solo";
   imposta("solo");
@@ -238,6 +268,7 @@ function menuSolo() {
     <nav class="briciole"><button data-az="menu">← Menu</button><span>/</span><span>Single player</span></nav>
     <h1 class="display" style="font-size:clamp(48px,6vw,88px)">Configura la<br>simulazione</h1>
 
+    ${fase0Html(false)}
     <section class="blocco">${sezione("01", "Il tuo ruolo")}${sceltaRuoloHtml()}</section>
     <section class="blocco">${sezione("02", "Difficoltà del computer")}<div class="griglia-4">${schede}</div></section>
 
@@ -245,9 +276,12 @@ function menuSolo() {
       <div class="specifiche" style="margin:0;min-width:280px">
         <div><span>Ruolo</span><i></i><span class="${g.sceltaRuolo === "red" ? "c-red" : "c-blu"}">${SIGLA_RUOLO[g.sceltaRuolo]}</span></div>
         <div><span>Avversario</span><i></i><span>IA · ${esc(livello.nome)}</span></div>
+        <div><span>Approccio</span><i></i><span>${esc(nomeApproccio())}</span></div>
+        <div><span>Regole di ingaggio</span><i></i><span id="roe-stato" class="${g.roe ? "acc" : "c-red"}">${g.roe ? "Accettate" : "Da accettare"}</span></div>
       </div>
       <button class="btn btn-grande" data-az="ia">Avvia simulazione</button>
-    </section>`;
+    </section>
+    ${g.errore ? `<p class="errore blocco">${esc(g.errore)}</p>` : ""}`;
 }
 
 function menuMulti() {
@@ -263,6 +297,7 @@ function menuMulti() {
     <nav class="briciole"><button data-az="menu">← Menu</button><span>/</span><span>Multiplayer</span></nav>
     <h1 class="display" style="font-size:clamp(48px,6vw,88px)">Collega<br>due giocatori</h1>
 
+    ${fase0Html(true)}
     <section class="blocco">${sezione("01", "Il tuo ruolo, se crei la partita")}${sceltaRuoloHtml()}
       <p class="tenue" style="margin-top:16px">Chi si unisce con il codice riceve automaticamente l'altro ruolo.</p>
     </section>
@@ -300,7 +335,7 @@ function iniziaArbitroHost() {
   g.arbitro = new Arbitro(g.dati, {
     [g.ruolo]: (v) => mostraVista(v),
     [altro]: (v) => g.trasporto.invia({ tipo: "vista", vista: v }),
-  });
+  }, { approccio: g.approccio });
   g.trasporto.invia({ tipo: "benvenuto", ruolo: altro });
   g.arbitro.pubblica();
 }
@@ -310,6 +345,7 @@ function schermataCentrale(etichetta, titolo, corpo = "") {
 }
 
 async function ospita(modo) {
+  if (serveConsenso()) return;
   g.modo = modo;
   g.host = true;
   g.ruolo = g.sceltaRuolo;
@@ -352,6 +388,7 @@ async function ospita(modo) {
 
 async function unisciti(modo, codice) {
   codice = (codice || "").trim().toUpperCase();
+  if (serveConsenso()) return;
   if (codice.length !== 6) { g.errore = "Il codice ha 6 caratteri."; return menuMulti(); }
   g.modo = modo;
   g.host = false;
@@ -387,6 +424,7 @@ async function unisciti(modo, codice) {
 // ---------- Single player ----------
 
 function avviaIA() {
+  if (serveConsenso()) return;
   g.modo = "ia";
   g.host = true;
   g.ruolo = g.sceltaRuolo;
@@ -398,7 +436,7 @@ function avviaIA() {
   g.arbitro = new Arbitro(g.dati, {
     [g.ruolo]: (v) => mostraVista(v),
     [ruoloIA]: () => programmaIA(ruoloIA),
-  });
+  }, { approccio: g.approccio });
   g.arbitro.pubblica();
 }
 
@@ -426,6 +464,7 @@ function programmaIA(ruoloIA) {
 // ---------- Stesso PC ----------
 
 function avviaUnPc() {
+  if (serveConsenso()) return;
   g.modo = "unpc";
   g.host = true;
   g.errore = "";
@@ -435,7 +474,7 @@ function avviaUnPc() {
   g.arbitro = new Arbitro(g.dati, {
     red: (v) => { g.viste.red = v; },
     blu: (v) => { g.viste.blu = v; },
-  });
+  }, { approccio: g.approccio });
   g.arbitro.pubblica();
   g.attivo = null;
   prossimoUnPc();
@@ -476,7 +515,7 @@ function mostraVista(v) {
   g.vista = v;
   if (v.sceltaMissione) return renderMissione(v);
   if (v.attesaMissione) {
-    return schermataCentrale("// Blue Team", "Il Red sceglie<br>il bersaglio", `<p class="tenue">La missione resta segreta: dovrai dedurla dagli indizi.</p><p class="attesa">In attesa</p>`);
+    return schermataCentrale(`// Blue Team · ${esc(v.approccio || "")}`, "Il Red sceglie<br>il bersaglio", `<p class="tenue">La missione resta segreta: dovrai dedurla dagli indizi.</p><p class="attesa">In attesa</p>`);
   }
   if (v.finita) return renderFine(v);
   if (v.ruolo === "red") return renderRed(v);
@@ -494,6 +533,9 @@ function renderMissione(v) {
         <span class="scheda-testo">${esc(m.descrizione)}</span>
         <span class="specifiche">
           <div><span>Rumore</span><i></i>${segmenti(rumore, 6, "rosso")}</div>
+          <div><span>Impatto</span><i></i>${segmenti(m.impatto, 5, "rosso")}</div>
+          <div><span>Proprietà violate</span><i></i><span>${esc(m.proprieta_violate.join(" · "))}</span></div>
+          <div><span>Domini</span><i></i><span>${esc(m.domini.join(" → "))}</span></div>
         </span>
         <span class="passi-missione">${m.passi.map((p, j) => `<span><span class="etichetta">Fase 7 · passo ${j + 1}</span><span><strong>${esc(p.id)}</strong> ${esc(nomeTecnica(p.id))}</span></span>`).join("")}</span>
       </button>`;
@@ -501,7 +543,7 @@ function renderMissione(v) {
   app.innerHTML = `
     <p class="etichetta c-red">// Red Team · briefing</p>
     <h1 class="display" style="font-size:clamp(48px,6vw,88px);margin-top:8px">Scegli la<br>missione segreta</h1>
-    <p class="tenue" style="margin-top:16px;max-width:60ch">Prima completi le fasi 1-6 della Kill Chain; la missione decide cosa fai nella fase 7. Il Blue non la conosce.</p>
+    <p class="tenue" style="margin-top:16px;max-width:60ch">Prima completi le fasi 1-6 della Kill Chain; la missione decide cosa fai nella fase 7. Il Blue non la conosce. Approccio: <span class="acc">${esc(v.approccio || "")}</span>.</p>
     <section class="blocco">${sezione("01", "Bersagli disponibili")}<div class="griglia-2">${schede}</div></section>`;
 }
 
@@ -538,7 +580,7 @@ function cartaTecnica(t, { disabilitata = false, finta = false } = {}) {
     : `<button class="scheda tecnica" data-az="tecnica" data-v="${esc(t.id)}" ${disabilitata ? "disabled" : ""}>`;
   return `${apertura}
       <span class="tec-id">${esc(t.id)}</span>
-      <span class="tec-testa"><span class="nome">${esc(s.nome_it || t.nome)}</span><span class="tec-en">${esc(t.nome)}${s.tattica ? ` · ${esc(s.tattica)}` : ""}</span></span>
+      <span class="tec-testa"><span class="nome">${esc(s.nome_it || t.nome)}</span><span class="tec-en">${esc(t.nome)}${s.tattica ? ` · ${esc(s.tattica)}` : ""}</span>${t.passiva ? `<span class="tag tag-passiva">Passiva · invisibile al SOC · riesce nel ${Math.round(g.dati.regole.ricognizione_passiva.successo * 100)}% dei casi</span>` : ""}</span>
       <span class="tec-rumore"><span class="etichetta">Rumore</span>${segmenti(t.rumore, 3, "rosso")}</span>
       ${t.testo ? `<span class="tec-scenario">Nello scenario: ${esc(t.testo)}.</span>` : ""}
       <span class="scheda-testo tec-desc">${esc(s.descrizione)}</span>
@@ -565,7 +607,7 @@ function renderRed(v) {
     <section class="blocco">${sezione("01", "Cyber Kill Chain", `<span class="etichetta">Fase ${due(v.fase)} di 07</span>`)}<div class="catena">${catena}</div></section>
     <section class="blocco colonne">
       <div class="hud">
-        <div class="hud-titolo"><span class="etichetta">// Fase ${due(v.fase)} · ${esc(fase.nome_en)}</span><span class="etichetta">Tracce: ${v.tracceUsi}</span></div>
+        <div class="hud-titolo"><span class="etichetta">// Fase ${due(v.fase)} · ${esc(fase.nome_en)} · ${esc(v.approccio)}</span><span class="etichetta impronta" title="Rumore accumulato: alla soglia il SIEM correla le tue tracce e il Blue riceve un'allerta confermata">Impronta SIEM ${segmenti(Math.min(v.impronta, v.sogliaSiem), v.sogliaSiem, v.impronta >= v.sogliaSiem - 1 ? "rosso" : "")}</span></div>
         <h2 class="display" style="font-size:52px">${esc(fase.nome)}</h2>
         <p class="tenue" style="margin:12px 0 24px;max-width:60ch">${esc(fase.obiettivo_attaccante)} Più rumore significa più probabilità che il SOC ti noti.</p>
         <div class="lista-tecniche">${carte}</div>
@@ -574,8 +616,9 @@ function renderRed(v) {
           <button class="btn btn-piano" data-az="attendi" ${v.hoGiocato ? "disabled" : ""}>Resta fermo</button>
         </div>
         <dl class="note-mosse">
-          <div><dt>Cancella le tracce · ${esc(regole.cancella_tracce.tecnica.id)} ${esc(traccia.nome)}</dt><dd>${esc(traccia.descrizione)} Nel gioco toglie al Blue l'ultima allerta confermata. Usi rimasti: ${v.tracceUsi}.</dd></div>
+          <div><dt>Cancella le tracce · ${esc(regole.cancella_tracce.tecnica.id)} ${esc(traccia.nome)}</dt><dd>${esc(traccia.descrizione)} Nel gioco toglie al Blue l'ultima allerta confermata e abbassa l'impronta di ${regole.correlazione_siem.cancella_tracce}. Usi rimasti: ${v.tracceUsi}.</dd></div>
           <div><dt>${esc(glossario.azioni_red.attendi.nome)}</dt><dd>${esc(glossario.azioni_red.attendi.descrizione)}</dd></div>
+          <div><dt>Impronta SIEM · ${Math.min(v.impronta, v.sogliaSiem)} / ${v.sogliaSiem}</dt><dd>Ogni tecnica attiva aggiunge il suo rumore; ogni turno l'impronta cala di ${regole.correlazione_siem.decadimento}. Se arriva a ${v.sogliaSiem}, il SIEM collega gli eventi e il Blue riceve un'allerta confermata sulla tua fase.</dd></div>
         </dl>
         ${g.errore ? `<p class="errore" style="margin-top:16px">${esc(g.errore)}</p>` : ""}
       </div>
@@ -595,9 +638,14 @@ const UNITA_DI = { prevenzione: "prevention", monitora: "detection", risposta: "
 function dettaglioControllo(chiave, fase) {
   if (!fase) return `<div class="dettaglio"><p class="tenue">Nessuna fase scelta. Scegli una fase per vedere quale controllo entra in azione.</p></div>`;
   const c = controlloDi(fase, UNITA_DI[chiave]);
+  const csf = (c.csf || []).map((k) => {
+    const cat = g.dati.glossario.csf[k];
+    return `<span class="tag tag-csf" title="${esc(cat ? `${cat.funzione}: ${cat.nome}` : k)}">${esc(k)} · ${esc(cat ? cat.funzione : "")}</span>`;
+  }).join("");
   return `<div class="dettaglio">
       <p><strong>${esc(c.nome)}</strong> <span class="tenue">· ${esc(c.strumento)}</span></p>
       <p class="tenue">${esc(c.descrizione)}</p>
+      ${csf ? `<p class="csf" aria-label="Categorie NIST CSF 2.0">${csf}</p>` : ""}
     </div>`;
 }
 
@@ -633,7 +681,7 @@ function renderBlu(v) {
     <section class="blocco">${sezione("01", "Cyber Kill Chain", `<span class="etichetta">Posizione del Red: sconosciuta</span>`)}<div class="catena">${catena}</div></section>
     <section class="blocco colonne">
       <div class="hud">
-        <div class="hud-titolo"><span class="etichetta">// Ordini del turno ${due(v.turno)}</span><span class="etichetta">3 unità</span></div>
+        <div class="hud-titolo"><span class="etichetta">// Ordini del turno ${due(v.turno)} · ${esc(v.approccio)}</span><span class="etichetta">3 unità · NIST CSF 2.0</span></div>
         ${esiti}
         ${unita("prevenzione", "CSIRT", "Prevention", `Attiva un controllo su una fase per ${regole.prevenzione.durata_turni} turni. Blocca il Red con probabilità ${Math.round(regole.prevenzione.efficacia * 100)}%.`, v.hoGiocato)}
         ${unita("monitora", "SOC", "Detection", "Monitora una fase: se il Red agisce lì, l'allerta è confermata con fase e tecnica.", v.hoGiocato)}
@@ -737,6 +785,20 @@ function passiTutorial() {
         </div>`,
     },
     {
+      kicker: "Fase 0 · prima di giocare",
+      titolo: "Regole<br>di ingaggio",
+      intro: "Un assessment serio comincia prima del primo attacco: si concordano perimetro, regole e quanto sa l'attaccante. Nel gioco la Fase 0 sta nella schermata di configurazione.",
+      corpo: `
+        <div class="griglia-2">
+          ${regole.approcci.map((a) => riquadro(`Approccio · ${a.fasi_note ? "fase 1 già nota" : "si parte dalla fase 1"}`, esc(a.nome), esc(a.descrizione))).join("")}
+        </div>
+        <ul class="tut-elenco tut-spazio">
+          <li><strong>Perimetro.</strong> Le tecniche si provano solo in simulazione o nel laboratorio isolato, su macchine di propria proprietà.</li>
+          <li><strong>Regola d'oro.</strong> Per iniziare bisogna accettarla: fuori dal perimetro concordato un attacco è un reato (art. 615-ter c.p., accesso abusivo a un sistema informatico).</li>
+          <li><strong>Approccio.</strong> Lo conoscono entrambe le squadre: anche il Blue sa da dove parte il Red.</li>
+        </ul>`,
+    },
+    {
       kicker: "Come funziona un turno",
       titolo: "Mosse segrete,<br>turni simultanei",
       intro: `La partita dura al massimo ${regole.turni_massimi} turni. In ogni turno le due squadre scelgono la mossa in segreto e nello stesso momento; poi l'arbitro le risolve insieme.`,
@@ -776,6 +838,7 @@ function passiTutorial() {
             <div><dt>Nome e tattica</dt><dd>Nome italiano, nome originale e tattica ATT&amp;CK, cioè lo scopo dell'attaccante in quel momento.</dd></div>
             <div><dt>Descrizione</dt><dd>Due righe su che cosa fa l'attacco e perché funziona.</dd></div>
             <div><dt>Rumore</dt><dd>Ogni punto dà il ${pctRumore}% di probabilità che il SOC noti un'anomalia, anche senza sapere dove. Più rumore, più rischio.</dd></div>
+            <div><dt>Passiva</dt><dd>Nella ricognizione alcune tecniche leggono solo fonti pubbliche: rumore zero e invisibili al SOC, ma riescono solo nel ${Math.round(regole.ricognizione_passiva.successo * 100)}% dei casi. La scansione attiva è sicura ma si sente.</dd></div>
           </dl>
         </div>
         <div class="tut-spazio">${sezione("··", "Le quattro missioni segrete")}
@@ -787,14 +850,15 @@ function passiTutorial() {
       titolo: "Nascondersi<br>e aspettare",
       intro: "Oltre alle tecniche, il Red ha due mosse che non lo fanno avanzare ma possono salvargli la partita.",
       corpo: `
-        <div class="griglia-2">
-          ${riquadro(`${esc(regole.cancella_tracce.tecnica.id)} · ${regole.cancella_tracce.usi} usi`, "Cancella le tracce", `${esc(traccia.descrizione)} Nel gioco toglie al Blue l'ultima allerta confermata: senza quella prova la Support Unit non può intervenire.`)}
-          ${riquadro("Nessun rumore", esc(glossario.azioni_red.attendi.nome), esc(glossario.azioni_red.attendi.descrizione))}
+        <div class="griglia-3">
+          ${riquadro(`Correlazione · soglia ${regole.correlazione_siem.soglia}`, "Impronta SIEM", `Il rumore delle tecniche attive si accumula e cala di ${regole.correlazione_siem.decadimento} a ogni turno. Alla soglia il SIEM collega gli eventi deboli e il Blue riceve un'allerta confermata sulla tua fase: conviene andare piano.`)}
+          ${riquadro(`${esc(regole.cancella_tracce.tecnica.id)} · ${regole.cancella_tracce.usi} usi`, "Cancella le tracce", `${esc(traccia.descrizione)} Nel gioco toglie al Blue l'ultima allerta confermata e abbassa l'impronta di ${regole.correlazione_siem.cancella_tracce}.`)}
+          ${riquadro("Nessun rumore", esc(glossario.azioni_red.attendi.nome), `${esc(glossario.azioni_red.attendi.descrizione)} Intanto l'impronta cala.`)}
         </div>
         <div class="tut-spazio">${sezione("··", "Che cosa può fermare il Red")}
           <ul class="tut-elenco">
             <li><strong>Un controllo del CSIRT</strong> sulla fase in cui si trova lo blocca con probabilità ${pctBlocco}%. Anche se lo supera, il SOC riceve un'allerta confermata.</li>
-            <li><strong>Il SOC</strong> che sorveglia proprio quella fase vede la tecnica usata.</li>
+            <li><strong>Il SOC</strong> che sorveglia proprio quella fase vede la tecnica usata; il SIEM la vede comunque se l'impronta arriva alla soglia.</li>
             <li><strong>La Support Unit</strong> lo fa tornare indietro fino a ${regole.risposta.arretramento_massimo} fasi.</li>
           </ul>
         </div>`,
@@ -802,12 +866,12 @@ function passiTutorial() {
     {
       kicker: "Blue Team · le unità",
       titolo: "Tre unità,<br>tre ordini",
-      intro: "A ogni turno il Blue dà un ordine a ciascuna unità scegliendo una fase della Kill Chain, oppure nessuna. Sotto ogni unità compare il controllo che verrà usato e che cosa fa.",
+      intro: "A ogni turno il Blue dà un ordine a ciascuna unità scegliendo una fase della Kill Chain, oppure nessuna. Sotto ogni unità compare il controllo che verrà usato, che cosa fa e a quale categoria del NIST Cybersecurity Framework 2.0 appartiene.",
       corpo: `
         <div class="griglia-3">
-          ${riquadro(`${esc(u.prevention.sigla)} · ${esc(u.prevention.nome)}`, "Prevenire", `${esc(u.prevention.descrizione)}<br><br><span class="acc">Nel gioco:</span> attiva un controllo su una fase per ${regole.prevenzione.durata_turni} turni; al massimo ${regole.prevenzione.massimo_attivi} insieme.`)}
-          ${riquadro(`${esc(u.detection.sigla)} · ${esc(u.detection.nome)}`, "Vedere", `${esc(u.detection.descrizione)}<br><br><span class="acc">Nel gioco:</span> sorveglia una fase; se il Red agisce lì, l'allerta riporta fase e tecnica.`)}
-          ${riquadro(`${esc(u.response.sigla)} · ${esc(u.response.nome)}`, "Reagire", `${esc(u.response.descrizione)}<br><br><span class="acc">Nel gioco:</span> interviene su una fase in cui c'è un'allerta confermata.`)}
+          ${riquadro(`${esc(u.prevention.sigla)} · ${esc(u.prevention.nome)} · CSF ${u.prevention.csf.join(", ")}`, "Prevenire", `${esc(u.prevention.descrizione)}<br><br><span class="acc">Nel gioco:</span> attiva un controllo su una fase per ${regole.prevenzione.durata_turni} turni; al massimo ${regole.prevenzione.massimo_attivi} insieme.`)}
+          ${riquadro(`${esc(u.detection.sigla)} · ${esc(u.detection.nome)} · CSF ${u.detection.csf.join(", ")}`, "Vedere", `${esc(u.detection.descrizione)}<br><br><span class="acc">Nel gioco:</span> sorveglia una fase; se il Red agisce lì, l'allerta riporta fase e tecnica.`)}
+          ${riquadro(`${esc(u.response.sigla)} · ${esc(u.response.nome)} · CSF ${u.response.csf.join(", ")}`, "Reagire", `${esc(u.response.descrizione)}<br><br><span class="acc">Nel gioco:</span> interviene su una fase in cui c'è un'allerta confermata.`)}
         </div>
         <div class="hud tut-spazio">
           <div class="unita-testa"><strong>Prova tu · CSIRT</strong><span class="etichetta">Scegli una fase</span></div>
@@ -824,13 +888,14 @@ function passiTutorial() {
         <aside class="hud terminale">
           <div class="hud-titolo"><span class="etichetta">// Allerte del SOC · esempio</span><span class="etichetta acc">● Live</span></div>
           <ol>
+            <li><span class="t">T06</span><span><span class="sigla conf">CONFERMATA</span>Fase 05 · T1053.005 ${esc(nomeTecnica("T1053.005"))} — Correlazione SIEM: troppi eventi sospetti ravvicinati</span></li>
             <li><span class="t">T05</span><span><span class="sigla conf">CONFERMATA</span>Fase 04 · T1059 ${esc(nomeTecnica("T1059"))} — Rilevata dal monitoraggio del SOC</span></li>
             <li><span class="t">T04</span><span><span class="sigla vaga">DA VERIFICARE</span>Anomalia rilevata, origine incerta</span></li>
             <li><span class="t">T03</span><span><span class="sigla gest">GESTITA</span>Fase 03 · T1566.002 ${esc(nomeTecnica("T1566.002"))} — Il controllo è stato aggirato</span></li>
           </ol>
         </aside>
         <ul class="tut-elenco tut-spazio">
-          <li><span class="sigla conf">CONFERMATA</span> Sai in che fase è passato il Red e con quale tecnica. È la prova che serve alla Support Unit.</li>
+          <li><span class="sigla conf">CONFERMATA</span> Sai in che fase è passato il Red e con quale tecnica. Arriva dal monitoraggio, da un controllo o dalla correlazione del SIEM. È la prova che serve alla Support Unit.</li>
           <li><span class="sigla vaga">DA VERIFICARE</span> È successo qualcosa, ma non sai dove. A ogni turno c'è anche il ${pctFalso}% di probabilità di un falso positivo, identico a un'anomalia vera.</li>
           <li><span class="sigla gest">GESTITA</span> La Support Unit è già intervenuta su quella fase.</li>
           <li><strong>Il silenzio non significa sicurezza:</strong> una tecnica poco rumorosa può passare senza lasciare allerte.</li>
@@ -844,7 +909,7 @@ function passiTutorial() {
         <ol class="tut-flusso">
           <li><span class="sez-num">/01</span><strong>Serve una prova</strong><p class="tenue">Puoi intervenire solo su una fase con un'allerta confermata non ancora gestita, e solo se il Red l'ha davvero raggiunta.</p></li>
           <li><span class="sez-num">/02</span><strong>Il Red arretra</strong><p class="tenue">Il Red riparte dalla fase colpita, ma al massimo di ${regole.risposta.arretramento_massimo} fasi indietro. Nella fase 7 si annulla il suo ultimo passo.</p></li>
-          <li><span class="sez-num">/03</span><strong>Riorganizzazione</strong><p class="tenue">Dopo un intervento riuscito la Support Unit resta ferma per ${regole.risposta.recupero_turni} turno. Le allerte della fase colpita diventano «gestite».</p></li>
+          <li><span class="sez-num">/03</span><strong>Riorganizzazione</strong><p class="tenue">Dopo un intervento riuscito la Support Unit resta ferma per ${regole.risposta.recupero_turni} ${regole.risposta.recupero_turni === 1 ? "turno" : "turni"}: eradicare, ruotare le credenziali e ripristinare richiede tempo. Le allerte della fase colpita diventano «gestite».</p></li>
         </ol>
         <div class="hud tut-spazio">
           <span class="etichetta acc">// Consiglio</span>
@@ -854,9 +919,13 @@ function passiTutorial() {
     {
       kicker: "Fine partita",
       titolo: "Il report<br>cronologico",
-      intro: "Ogni partita produce un report con la cronologia degli eventi della Kill Chain e le metriche delle tre unità. Puoi scaricarlo in Markdown o salvarlo in PDF e usarlo come traccia per la relazione.",
+      intro: "Ogni partita produce un report con la cronologia degli eventi della Kill Chain, le metriche delle tre unità e la valutazione del rischio. Puoi scaricarlo in Markdown o salvarlo in PDF e usarlo come traccia per la relazione.",
       corpo: `
-        <div class="tabella"><table>
+        <div class="griglia-2">
+          ${riquadro("Rischio = Probabilità × Impatto", "Quanto è grave", "La probabilità (1-5) dipende da quanta strada ha fatto il Red; l'impatto (1-5) dal bersaglio: manipolare l'impianto di PetroNova vale 5, il cryptomining 2. Il report mostra anche le proprietà violate (triade CIA e oltre) e i domini coinvolti.")}
+          ${riquadro("SOC · dwell time", "Quanto è rimasto nascosto", "I turni tra la compromissione iniziale (fase 4 riuscita) e la prima allerta confermata. Nel mondo reale la mediana globale è di 14 giorni (Mandiant, M-Trends 2026).")}
+        </div>
+        <div class="tabella tut-spazio"><table>
           <thead><tr><th>Turno</th><th>Fase</th><th>Tecnica</th><th>Esito</th><th>Detection (SOC)</th><th>Prevention (CSIRT)</th><th>Response</th></tr></thead>
           <tbody>
             <tr><td>3</td><td>3. Consegna</td><td>T1566.002</td><td>Riuscita</td><td>Allerta confermata (controllo aggirato)</td><td>"Filtro e autenticazione della posta" aggirato</td><td>—</td></tr>
@@ -980,6 +1049,7 @@ document.addEventListener("click", (e) => {
   else if (az === "vai-solo") { g.errore = ""; g.modo = null; g.arbitro = null; menuSolo(); }
   else if (az === "vai-multi") { g.errore = ""; menuMulti(); }
   else if (az === "livello") { g.livello = v; menuSolo(); }
+  else if (az === "approccio") { g.approccio = v; g.schermata === "multi" ? menuMulti() : menuSolo(); }
   else if (az === "ospita-online") ospita("online");
   else if (az === "ospita-locale") ospita("locale");
   else if (az === "unisciti-online") unisciti("online", document.getElementById("codice-online").value);
@@ -1005,6 +1075,20 @@ document.addEventListener("click", (e) => {
   else if (az === "rivincita") {
     g.attivo = null;
     inviaAzione({ tipo: "rivincita" });
+  }
+});
+
+// Fase 0: le regole di ingaggio accettate restano salvate in questo browser.
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "roe") return;
+  g.roe = e.target.checked;
+  localStorage.setItem("brokenchain-roe", g.roe ? "1" : "0");
+  e.target.closest(".consenso").classList.toggle("ok", g.roe);
+  const stato = document.getElementById("roe-stato");
+  if (stato) { stato.textContent = g.roe ? "Accettate" : "Da accettare"; stato.className = g.roe ? "acc" : "c-red"; }
+  if (g.roe && g.errore.startsWith("Accetta le regole")) {
+    g.errore = "";
+    document.querySelectorAll("#app .errore").forEach((el) => el.remove());
   }
 });
 

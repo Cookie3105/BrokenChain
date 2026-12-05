@@ -45,26 +45,31 @@ export function mossaRed(dati, stato, livello, memoria, rng = Math.random) {
   const passiRestanti = 7 - v.fase + missioneRestante(dati, stato);
   const margine = turniRestanti - passiRestanti;
 
+  // Livelli alti: ricognizione passiva finché c'è tempo, poi scansione attiva;
+  // se la prossima tecnica farebbe scattare la correlazione del SIEM, aspetta che l'impronta cali.
+  const ragionata = () => {
+    const attive = v.tecniche.filter((t) => !t.passiva);
+    const scelta = margine >= 4 || !attive.length ? piuSilenziosa() : attive.sort((a, b) => a.rumore - b.rumore)[0];
+    if (!scelta.passiva && v.impronta + scelta.rumore >= v.sogliaSiem && margine >= 3) return { tipo: "attendi" };
+    return { tipo: "tecnica", id: scelta.id };
+  };
+
   if (livello === "difficile") {
     // Dopo un blocco il Blue ha un'allerta confermata su questa fase e può farlo arretrare:
     // se c'è margine di tempo, cancella le tracce prima di riprovare.
     const bloccato = (v.esiti || []).some((e) => e.includes("bloccata"));
     if (bloccato && v.tracceUsi > 0 && margine >= 5) return { tipo: "cancella" };
-    return { tipo: "tecnica", id: piuSilenziosa().id };
+    return ragionata();
   }
 
   // Impossibile: gioca dopo il Blue e ne legge la mossa, oltre a controlli e allerte.
   const blu = stato.mosse.blu || {};
-  const f = v.fase;
   const rispostaInArrivo = blu.risposta && stato.blu.allerte.some(
     (a) => a.tipo === "confermata" && !a.rimossa && !a.gestita && a.fase === blu.risposta
       && (a.fase <= stato.red.progresso || (a.fase === 7 && stato.red.passoMissione > 0)),
   );
   if (rispostaInArrivo && v.tracceUsi > 0) return { tipo: "cancella" };
-  const controllo = blu.prevenzione === f || stato.blu.controlli.some((c) => c.fase === f && c.scade >= stato.turno);
-  const osservato = blu.monitora === f;
-
-  return { tipo: "tecnica", id: piuSilenziosa().id };
+  return ragionata();
 }
 
 function missioneRestante(dati, stato) {
@@ -90,7 +95,7 @@ export function mossaBlu(dati, stato, livello, memoria, rng = Math.random) {
   if (livello === "intermedio") {
     // Stima la posizione del Red dal turno e dall'ultima allerta confermata.
     const massima = confermate.length ? Math.max(...confermate.map((a) => a.fase)) : 0;
-    const stima = fase(massima ? massima + 1 : Math.ceil(v.turno * 0.8));
+    const stima = fase(massima ? massima + 1 : Math.ceil(v.turno * 0.8) + (v.fasiNote || 0));
     return {
       prevenzione: fase(stima + 1),
       monitora: stima,
@@ -102,7 +107,7 @@ export function mossaBlu(dati, stato, livello, memoria, rng = Math.random) {
     // Tiene una stima della posizione del Red aggiornata con tutti gli indizi:
     // allerte confermate (posizione certa), anomalie generiche (probabile avanzamento),
     // propri interventi riusciti (il Red è arretrato).
-    if (memoria.ultimoNoto === undefined) memoria.ultimoNoto = { fase: 1, turno: 1 };
+    if (memoria.ultimoNoto === undefined) memoria.ultimoNoto = { fase: 1 + (v.fasiNote || 0), turno: 1 };
     const recente = confermate.slice().sort((a, b) => b.turno - a.turno || b.fase - a.fase)[0];
     if (recente && recente.turno >= memoria.ultimoNoto.turno) memoria.ultimoNoto = { fase: recente.fase, turno: recente.turno };
     if ((v.esiti || []).some((e) => e.startsWith("Support Unit: contenimento"))) {
@@ -126,5 +131,5 @@ export function mossaBlu(dati, stato, livello, memoria, rng = Math.random) {
   const migliore = raggiunte.length ? Math.max(...raggiunte.map((a) => a.fase)) : null;
   // Interviene solo se il Red è ormai vicino all'allerta: resta un piccolo margine per vincere.
   const giaCoperta = v.controlli.some((c) => c.fase >= f);
-  return { prevenzione: giaCoperta ? null : fase(f + 1), monitora: f, risposta: risposta(migliore && migliore >= f - 1 && rng() < 0.5 ? migliore : null) };
+  return { prevenzione: giaCoperta ? null : fase(f + 1), monitora: f, risposta: risposta(migliore && migliore >= f - 1 && rng() < 0.8 ? migliore : null) };
 }

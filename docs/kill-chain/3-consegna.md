@@ -20,7 +20,7 @@ L'attaccante si finge una fonte affidabile (banca, collega, servizio interno) pe
 
 *Spear phishing* · Pattern CAPEC
 
-Variante mirata del phishing: il messaggio è personalizzato con nome, ruolo e contesto reale della vittima. È molto più credibile di un'e-mail di massa e quindi più efficace.
+Variante mirata del phishing: il messaggio usa nome, ruolo e contesto reale della vittima e spesso fa leva sull'urgenza. È molto più credibile di un'e-mail di massa e quindi più efficace.
 
 ## Tecniche ATT&CK
 
@@ -28,7 +28,7 @@ Variante mirata del phishing: il messaggio è personalizzato con nome, ruolo e c
 
 *Spear phishing con link* · Tattica ATT&CK: Initial Access
 
-Un'e-mail scritta per una persona precisa la convince a cliccare un link verso una pagina controllata dall'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta.
+Un'e-mail scritta per una persona precisa, spesso con un tono urgente che spinge a reagire d'istinto senza ragionare, la convince a cliccare un link verso una pagina dell'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta.
 
 ### [T1189](https://attack.mitre.org/techniques/T1189/) Drive-by Compromise
 
@@ -48,13 +48,17 @@ Il SOC analizza i log del server di posta cercando mittenti che imitano domini i
 
 *Nello scenario.* Alert su mittenti simili a domini interni e su link verso domini appena registrati.
 
+*NIST CSF 2.0.* DE.AE Analisi degli eventi avversi (Detect)
+
 ### Prevention (CSIRT)
 
 **Filtro e autenticazione della posta** — *SPF, DKIM, DMARC, awareness*
 
-SPF, DKIM e DMARC permettono al server di posta di verificare che un'e-mail arrivi davvero dal dominio dichiarato e di scartare i falsi. La formazione del personale aggiunge l'ultima barriera: la persona che riconosce il messaggio sospetto.
+SPF, DKIM e DMARC permettono al server di posta di verificare che un'e-mail arrivi davvero dal dominio dichiarato e di scartare i falsi. La formazione insegna a fermarsi davanti a un messaggio urgente e a verificarlo, invece di reagire d'istinto.
 
 *Nello scenario.* Rifiutare le e-mail che falsificano il dominio e formare il personale a riconoscerle.
+
+*NIST CSF 2.0.* PR.PS Sicurezza delle piattaforme (Protect), PR.AT Consapevolezza e formazione (Protect)
 
 ### Response (Support Unit)
 
@@ -63,3 +67,5 @@ SPF, DKIM e DMARC permettono al server di posta di verificare che un'e-mail arri
 L'e-mail malevola viene tolta da tutte le caselle che l'hanno ricevuta e chi l'ha aperta viene avvisato. Si apre un caso che segue l'incidente fino alla chiusura.
 
 *Nello scenario.* Rimuovere l'e-mail da tutte le caselle, avvisare chi l'ha ricevuta, aprire un caso.
+
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)

@@ -42,13 +42,17 @@ Si sorvegliano attività pianificate, servizi e chiavi di avvio, cioè i punti i
 
 *Nello scenario.* Alert sulla creazione di attività pianificate e su modifiche a percorsi di avvio.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect)
+
 ### Prevention (CSIRT)
 
 **EDR e privilegio minimo** — *EDR, gestore di password, MFA*
 
-Un EDR osserva il comportamento delle postazioni e blocca le azioni tipiche dei malware; il privilegio minimo dà a ogni utente solo i permessi indispensabili. Con password manager e MFA, una credenziale rubata non basta più per entrare.
+Un EDR osserva il comportamento delle postazioni e blocca le azioni tipiche dei malware; il privilegio minimo (RBAC) dà a ogni utente solo i permessi indispensabili. Con password manager e MFA, una credenziale rubata non basta più per entrare.
 
 *Nello scenario.* Nessuna credenziale in chiaro sulle postazioni; MFA sugli accessi al fornitore.
+
+*NIST CSF 2.0.* PR.AA Identità, autenticazione e controllo degli accessi (Protect), PR.PS Sicurezza delle piattaforme (Protect)
 
 ### Response (Support Unit)
 
@@ -57,3 +61,5 @@ Un EDR osserva il comportamento delle postazioni e blocca le azioni tipiche dei 
 Con strumenti forensi come Velociraptor si cercano gli stessi artefatti su tutte le macchine e si rimuove ogni forma di persistenza. Le credenziali esposte vengono cambiate, così l'accesso rubato non vale più.
 
 *Nello scenario.* Trovare e rimuovere la persistenza su tutte le postazioni, ruotare le credenziali esposte.
+
+*NIST CSF 2.0.* RS.MI Mitigazione dell'incidente (Respond)

@@ -76,18 +76,24 @@ Si analizza il traffico industriale (per esempio Modbus) per trovare comandi di 
 
 *Nello scenario.* Alert su comandi di scrittura verso i controllori da host non autorizzati e su accessi anomali del fornitore.
 
+*NIST CSF 2.0.* DE.CM Monitoraggio continuo (Detect), DE.AE Analisi degli eventi avversi (Detect)
+
 ### Prevention (CSIRT)
 
-**Zero Trust e segmentazione IT/OT** — *Modello Purdue, MFA, accessi just-in-time, backup 3-2-1 immutabili*
+**Zero Trust e segmentazione IT/OT** — *Modello Purdue, MFA, accessi just-in-time, valutazione dei fornitori, backup 3-2-1 immutabili*
 
-Zero Trust significa non fidarsi di un accesso solo perché arriva da un fornitore o dalla rete interna: ogni richiesta viene verificata. La rete dell'impianto è separata da quella d'ufficio secondo il modello Purdue, gli aggiornamenti sono firmati e i backup restano offline.
+Zero Trust significa non fidarsi di un accesso solo perché arriva da un fornitore o dalla rete interna: ogni richiesta viene verificata. I fornitori vengono valutati e ricevono solo gli accessi indispensabili, la rete dell'impianto è separata da quella d'ufficio secondo il modello Purdue, gli aggiornamenti sono firmati e i backup restano offline.
 
 *Nello scenario.* Il fornitore non ha accesso diretto alla rete OT; gli aggiornamenti sono firmati e verificati.
 
+*NIST CSF 2.0.* GV.SC Gestione del rischio della supply chain (Govern), PR.AA Identità, autenticazione e controllo degli accessi (Protect), PR.IR Resilienza dell'infrastruttura (Protect)
+
 ### Response (Support Unit)
 
-**Ripristino e comunicazione** — *TheHive, backup offline*
+**Ripristino e comunicazione** — *TheHive, backup offline, notifiche NIS2 e GDPR*
 
-Si riporta l'impianto in uno stato sicuro, si ripristinano i sistemi da backup puliti e si avvisano clienti e autorità come richiede la normativa. L'incidente si chiude con le lezioni apprese, che migliorano le difese.
+Si riporta l'impianto in uno stato sicuro, si ripristinano i sistemi da backup puliti e si raccolgono le lezioni apprese. PetroNova è un soggetto NIS2: invia a CSIRT Italia il pre-allarme entro 24 ore, la notifica entro 72 ore e la relazione finale entro un mese; se sono coinvolti dati personali avvisa anche il Garante entro 72 ore (GDPR).
 
 *Nello scenario.* Riportare l'impianto in uno stato sicuro, ripristinare da backup puliti, notificare clienti e autorità, raccogliere le lezioni apprese.
+
+*NIST CSF 2.0.* RC.RP Esecuzione del piano di ripristino (Recover), RS.CO Segnalazione e comunicazione (Respond), RC.CO Comunicazione del ripristino (Recover)

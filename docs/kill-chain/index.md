@@ -20,7 +20,7 @@ flowchart LR
 
 | # | Fase | Pattern CAPEC | Tecniche ATT&CK | Detection (SOC) | Prevention (CSIRT) | Response (Support Unit) |
 |---|------|---------------|-----------------|-----------------|--------------------|-------------------------|
-| 1 | [Ricognizione](1-ricognizione.md) | CAPEC-169, CAPEC-300 | T1595, T1589, T1046 | Rilevamento scansioni | Riduzione della superficie esposta | Blocco e watchlist |
+| 1 | [Ricognizione](1-ricognizione.md) | CAPEC-169, CAPEC-300 | T1589, T1596, T1595 | Rilevamento scansioni | Riduzione della superficie esposta | Blocco e watchlist |
 | 2 | [Armamento](2-armamento.md) | CAPEC-542 | T1587.001, T1588 | Threat intelligence | Vulnerability management | Aggiornamento firme |
 | 3 | [Consegna](3-consegna.md) | CAPEC-98, CAPEC-163 | T1566.002, T1189 | Analisi delle e-mail | Filtro e autenticazione della posta | Quarantena |
 | 4 | [Sfruttamento](4-sfruttamento.md) | CAPEC-98 | T1203, T1059 | Processi anomali | Patch management | Isolamento dell'host |

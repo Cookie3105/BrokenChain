@@ -6,19 +6,30 @@ export const RUOLI = ["red", "blu"];
 export function creaPartita(dati, opzioni = {}) {
   const { killchain, regole } = dati;
   const missione = regole.missioni.find((m) => m.id === opzioni.missione) || regole.missioni[0];
+  // Fase 0: l'approccio dell'assessment decide quanto il Red sa già all'inizio.
+  const approccio = regole.approcci.find((a) => a.id === opzioni.approccio) || regole.approcci[0];
+  const log = [];
+  for (let f = 1; f <= approccio.fasi_note; f++) {
+    log.push({ turno: 0, fase: f, nomeFase: killchain.fasi[f - 1].nome, tecnica: "—", esito: `Già nota (${approccio.nome})`, detection: "—", prevention: "—", response: "—" });
+  }
   return {
     turno: 1,
     finita: false,
     vincitore: null,
     motivo: "",
-    red: { progresso: 0, passoMissione: 0, missione: missione.id, tracceUsi: regole.cancella_tracce.usi },
+    approccio: approccio.id,
+    red: { progresso: approccio.fasi_note, passoMissione: 0, missione: missione.id, tracceUsi: regole.cancella_tracce.usi, impronta: 0 },
     blu: { controlli: [], allerte: [], rispostaPronta: 1 },
     mosse: { red: null, blu: null },
     esiti: { red: [], blu: [] },
-    log: [],
-    metriche: { primoTentativo: {}, primaConferma: {}, bloccate: 0, rollback: 0 },
+    log,
+    metriche: { primoTentativo: {}, primaConferma: {}, bloccate: 0, rollback: 0, intrusione: null, dwell: null, massimo: approccio.fasi_note },
     prossimoIdAllerta: 1,
   };
+}
+
+export function approccioDi(dati, stato) {
+  return dati.regole.approcci.find((a) => a.id === stato.approccio) || dati.regole.approcci[0];
 }
 
 // ---------- Utilità sui dati ----------
@@ -44,6 +55,7 @@ export function tecnicheDisponibili(dati, stato) {
       nome: t.nome,
       fase: f,
       rumore: dati.regole.rumore[t.id] ?? 2,
+      passiva: Boolean(t.passiva),
     }));
   }
   const passo = missioneDi(dati, stato).passi[stato.red.passoMissione];
@@ -109,8 +121,12 @@ export function risolviTurno(dati, statoIniziale, rng = Math.random) {
     const a = { id: s.prossimoIdAllerta++, turno: t, ...dati_allerta };
     s.blu.allerte.push(a);
     if (a.tipo === "confermata" && s.metriche.primaConferma[a.fase] === undefined) s.metriche.primaConferma[a.fase] = t;
+    // Dwell time: dalla compromissione iniziale (fase 4 riuscita) alla prima allerta confermata.
+    if (a.tipo === "confermata" && s.metriche.intrusione !== null && s.metriche.dwell === null) s.metriche.dwell = t - s.metriche.intrusione;
     return a;
   };
+  const siem = regole.correlazione_siem;
+  let confermataOra = false;
 
   // 2. Azione del Red.
   if (red.tipo === "tecnica") {
@@ -121,18 +137,37 @@ export function risolviTurno(dati, statoIniziale, rng = Math.random) {
     evento.tecnica = `${tec.id} ${tec.nome}`;
     if (s.metriche.primoTentativo[f] === undefined) s.metriche.primoTentativo[f] = t;
     const controllo = s.blu.controlli.find((c) => c.fase === f);
-    // Nessun controllo è perfetto: blocca con una certa efficacia (difesa in profondità).
-    if (controllo && rng() < regole.prevenzione.efficacia) {
+    if (tec.passiva) {
+      // Ricognizione passiva: legge solo fonti pubbliche, quindi non tocca i sistemi
+      // della vittima. Il SOC non la vede; la ostacola solo un'esposizione ridotta.
+      if (controllo && rng() < regole.prevenzione.efficacia) {
+        s.metriche.bloccate++;
+        evento.esito = "Nessuna informazione utile";
+        evento.prevention = `Ostacolata da "${controllo.nome}"`;
+        esitiRed.push(`${tec.id}: le fonti pubbliche non rivelano niente di utile. Il Blue ha ridotto le informazioni esposte.`);
+      } else if (rng() < regole.ricognizione_passiva.successo) {
+        evento.esito = "Riuscita";
+        s.red.progresso++;
+        esitiRed.push(`${tec.id} riuscita senza toccare i sistemi della vittima: fase ${f} (${nomeFase(dati, f)}) completata.`);
+      } else {
+        evento.esito = "Informazioni incomplete";
+        esitiRed.push(`${tec.id}: le fonti aperte non bastano ancora. Riprova o passa alla scansione attiva.`);
+      }
+      evento.detection = "Invisibile al SOC (ricognizione passiva)";
+    } else if (controllo && rng() < regole.prevenzione.efficacia) {
+      // Nessun controllo è perfetto: blocca con una certa efficacia (difesa in profondità).
       s.metriche.bloccate++;
       evento.esito = "Bloccata";
       evento.prevention = `Bloccata da "${controllo.nome}"`;
       evento.detection = "Allerta confermata";
       nuovaAllerta({ tipo: "confermata", fase: f, tecnica: evento.tecnica, testo: `Tentativo bloccato da "${controllo.nome}"` });
+      confermataOra = true;
       esitiRed.push(`${tec.id} bloccata: c'è un controllo attivo sulla fase ${f}. Il Blue ti ha visto.`);
     } else {
       evento.esito = "Riuscita";
       if (f < 7) {
         s.red.progresso++;
+        if (f === 4 && s.metriche.intrusione === null) s.metriche.intrusione = t;
         esitiRed.push(`${tec.id} riuscita: fase ${f} (${nomeFase(dati, f)}) completata.`);
       } else {
         s.red.passoMissione++;
@@ -141,10 +176,12 @@ export function risolviTurno(dati, statoIniziale, rng = Math.random) {
       if (blu.monitora === f) {
         evento.detection = "Allerta confermata (fase monitorata)";
         nuovaAllerta({ tipo: "confermata", fase: f, tecnica: evento.tecnica, testo: "Rilevata dal monitoraggio del SOC" });
+        confermataOra = true;
       } else if (controllo) {
         evento.detection = "Allerta confermata (controllo aggirato)";
         evento.prevention = `"${controllo.nome}" aggirato`;
         nuovaAllerta({ tipo: "confermata", fase: f, tecnica: evento.tecnica, testo: `Il controllo "${controllo.nome}" è stato aggirato` });
+        confermataOra = true;
       } else if (rng() < tec.rumore * regole.rilevamento.probabilita_per_rumore) {
         evento.detection = "Anomalia generica";
         nuovaAllerta({ tipo: "vaga", testo: "Anomalia rilevata, origine incerta" });
@@ -152,8 +189,21 @@ export function risolviTurno(dati, statoIniziale, rng = Math.random) {
         evento.detection = "Non rilevata";
       }
     }
+    // Correlazione SIEM: tanti eventi deboli e ravvicinati diventano un indicatore certo.
+    if (!tec.passiva) {
+      s.red.impronta += tec.rumore;
+      if (s.red.impronta >= siem.soglia) {
+        s.red.impronta = 0;
+        if (!confermataOra) {
+          nuovaAllerta({ tipo: "confermata", fase: f, tecnica: evento.tecnica, testo: "Correlazione SIEM: troppi eventi sospetti ravvicinati" });
+          evento.detection = "Allerta confermata (correlazione SIEM)";
+        }
+        esitiRed.push("Il SIEM ha messo insieme le tue tracce: il Blue sa in che fase sei.");
+      }
+    }
   } else if (red.tipo === "cancella") {
     s.red.tracceUsi--;
+    s.red.impronta = Math.max(0, s.red.impronta - siem.cancella_tracce);
     evento.tecnica = `${regole.cancella_tracce.tecnica.id} ${regole.cancella_tracce.tecnica.nome}`;
     evento.nomeFase = "Evasione";
     const confermate = s.blu.allerte.filter((a) => a.tipo === "confermata" && !a.rimossa && !a.gestita);
@@ -210,6 +260,10 @@ export function risolviTurno(dati, statoIniziale, rng = Math.random) {
   }
   if (blu.monitora) esitiBlu.push(`SOC: monitoraggio mirato sulla fase ${blu.monitora} (${nomeFase(dati, blu.monitora)}).`);
 
+  // I log invecchiano: senza nuovi eventi la correlazione perde forza.
+  s.red.impronta = Math.max(0, s.red.impronta - siem.decadimento);
+  s.metriche.massimo = Math.max(s.metriche.massimo, s.red.progresso + s.red.passoMissione);
+
   s.log.push(evento);
   s.esiti = { red: esitiRed, blu: esitiBlu };
   s.mosse = { red: null, blu: null };
@@ -240,6 +294,8 @@ export function vistaPer(dati, stato, ruolo) {
     finita: stato.finita,
     vincitore: stato.vincitore,
     motivo: stato.motivo,
+    approccio: approccioDi(dati, stato).nome,
+    fasiNote: approccioDi(dati, stato).fasi_note,   // l'approccio è concordato nella Fase 0: lo conoscono entrambi
     hoGiocato: stato.mosse[ruolo] !== null,
     avversarioHaGiocato: stato.mosse[ruolo === "red" ? "blu" : "red"] !== null,
     esiti: stato.esiti[ruolo],
@@ -256,6 +312,8 @@ export function vistaPer(dati, stato, ruolo) {
       passoMissione: stato.red.passoMissione,
       missione: missioneDi(dati, stato),
       tracceUsi: stato.red.tracceUsi,
+      impronta: stato.red.impronta,
+      sogliaSiem: dati.regole.correlazione_siem.soglia,
       tecniche: stato.finita ? [] : tecnicheDisponibili(dati, stato),
     };
   }
@@ -282,12 +340,32 @@ export function calcolaMetriche(stato) {
     mttd,
     bloccate: stato.metriche.bloccate,
     rollback: stato.metriche.rollback,
+    intrusione: stato.metriche.intrusione,
+    dwell: stato.metriche.dwell,
   };
+}
+
+// Rischio = Probabilità × Impatto, su scala 1-5 × 1-5.
+// La probabilità è dimostrata dalla partita (quanta strada ha fatto il Red),
+// l'impatto dipende dal bersaglio della missione.
+export function valutaRischio(dati, stato) {
+  const m = missioneDi(dati, stato);
+  const totale = 6 + m.passi.length;
+  const massimo = stato.metriche.massimo ?? 0;
+  const probabilita = stato.vincitore === "red" ? 5 : Math.max(1, Math.min(5, Math.ceil((5 * massimo) / totale)));
+  const valore = probabilita * m.impatto;
+  const livello = dati.regole.rischio.livelli.find(([soglia]) => valore <= soglia)[1];
+  return { probabilita, impatto: m.impatto, valore, livello, massimo, totale };
 }
 
 export function generaReport(dati, stato) {
   const m = missioneDi(dati, stato);
   const met = calcolaMetriche(stato);
+  const r = valutaRischio(dati, stato);
+  const approccio = approccioDi(dati, stato);
+  const dwell = met.intrusione === null
+    ? "— (il Red non ha superato lo sfruttamento)"
+    : met.dwell === null ? `mai rilevato (almeno ${stato.turno - met.intrusione + 1} turni)` : `${met.dwell} turni`;
   const righe = [
     "# BrokenChain — Report cronologico della partita",
     "",
@@ -295,12 +373,23 @@ export function generaReport(dati, stato) {
     "",
     `**Missione del Red:** ${m.nome} (${dati.killchain.aziende[m.azienda]}).`,
     "",
+    `**Approccio dell'assessment:** ${approccio.nome}. ${approccio.descrizione}`,
+    "",
+    "## Valutazione del rischio",
+    "",
+    "| Voce | Valore | Motivazione |",
+    "|------|--------|-------------|",
+    `| Probabilità | ${r.probabilita} / 5 | Il Red ha completato al massimo ${r.massimo} passi su ${r.totale} (6 fasi più ${m.passi.length} passi della missione) |`,
+    `| Impatto | ${r.impatto} / 5 | ${m.impatto_motivo} |`,
+    `| **Rischio = P × I** | **${r.valore} / 25 · ${r.livello}** | Proprietà violate: ${m.proprieta_violate.join(", ")}. Domini coinvolti: ${m.domini.join(" → ")} |`,
+    "",
     "## Metriche del Blue Team",
     "",
     "| Unità | Metrica | Valore |",
     "|-------|---------|--------|",
     `| SOC (Detection) | Fasi con almeno un'allerta confermata | ${met.fasiRilevate} |`,
     `| SOC (Detection) | Ritardo medio di rilevamento (turni) | ${met.mttd === null ? "—" : met.mttd.toFixed(1)} |`,
+    `| SOC (Detection) | Dwell time: dalla compromissione iniziale alla prima allerta confermata | ${dwell} |`,
     `| CSIRT (Prevention) | Tecniche bloccate | ${met.bloccate} |`,
     `| Support Unit (Response) | Contenimenti riusciti | ${met.rollback} |`,
     "",

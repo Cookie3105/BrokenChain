@@ -51,13 +51,19 @@ def scheda_pattern(pid, glossario, livello="###"):
     ]
 
 
-def scheda_controllo(c):
+def voci_csf(c, glossario):
+    return ", ".join(f"{k} {glossario['csf'][k]['nome']} ({glossario['csf'][k]['funzione']})" for k in c.get("csf", []))
+
+
+def scheda_controllo(c, glossario):
     return [
         f"**{c['nome']}** — *{c['strumento']}*",
         "",
         c["descrizione"],
         "",
         f"*Nello scenario.* {c['dettaglio']}",
+        "",
+        f"*NIST CSF 2.0.* {voci_csf(c, glossario)}",
         "",
     ]
 
@@ -76,6 +82,9 @@ def verifica(kc, regole, glossario):
         for u in UNITA:
             mancanti += [f"difesa {c['nome']}" for c in f["controlli"][u] if not c.get("descrizione")]
     mancanti += [f"unità {u}" for u in UNITA if not kc["unita"][u].get("descrizione")]
+    for f in kc["fasi"]:
+        for u in UNITA:
+            mancanti += [f"categoria CSF {k}" for c in f["controlli"][u] for k in c.get("csf", []) if k not in glossario["csf"]]
     return mancanti
 
 
@@ -104,6 +113,10 @@ def pagina_fase(fase, kc, glossario):
     righe += ["## Tecniche ATT&CK", ""]
     for t in fase["tecniche"]:
         righe += scheda_tecnica(t["id"], glossario)
+        if t.get("passiva"):
+            righe += ["!!! note \"Ricognizione passiva\"",
+                      "    Legge solo fonti pubbliche: non tocca i sistemi della vittima, quindi il SOC non può vederla.",
+                      "    Nel gioco ha rumore zero ma riesce solo in parte dei tentativi; la ostacola solo ridurre le informazioni esposte.", ""]
     righe += [f"**Strumenti usati in laboratorio:** {', '.join(fase['strumenti'])}.", ""]
     if fase.get("varianti"):
         righe += ["## Varianti giocabili", "", "| Obiettivo | Azienda | Tecniche |", "|-----------|---------|----------|"]
@@ -116,7 +129,7 @@ def pagina_fase(fase, kc, glossario):
         u = unita[chiave]
         righe += [f"### {u['nome']} ({u['sigla']})", ""]
         for c in fase["controlli"][chiave]:
-            righe += scheda_controllo(c)
+            righe += scheda_controllo(c, glossario)
     return "\n".join(righe)
 
 
@@ -210,11 +223,13 @@ def pagina_glossario(kc, regole, glossario):
     righe += ["## Difese (Blue Team)", ""]
     for chiave in UNITA:
         u = kc["unita"][chiave]
-        righe += [f"### {u['nome']} · {u['sigla']}", "", u["descrizione"], ""]
+        righe += [f"### {u['nome']} · {u['sigla']}", "", u["descrizione"], "",
+                  f"Funzioni del NIST CSF 2.0 coperte: {', '.join(u['csf'])}.", ""]
         for f in fasi:
             for c in f["controlli"][chiave]:
                 righe += [f"#### Fase {f['numero']} · {c['nome']}", "", f"*{c['strumento']}*", "",
-                          c["descrizione"], "", f"*Nello scenario.* {c['dettaglio']}", ""]
+                          c["descrizione"], "", f"*Nello scenario.* {c['dettaglio']}", "",
+                          f"*NIST CSF 2.0.* {voci_csf(c, glossario)}", ""]
     return "\n".join(righe)
 
 

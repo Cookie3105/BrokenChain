@@ -261,6 +261,20 @@ body[data-tema="multi"] .scheda[aria-pressed="true"] { background: linear-gradie
 .note-mosse dt { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 .note-mosse dd { margin: var(--s1) 0 0; color: var(--tenue); }
 
+.tag-passiva { margin-top: var(--s1); color: var(--ciano); }
+.impronta { display: inline-flex; align-items: center; gap: var(--s2); }
+.csf { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s1); }
+.tag-csf { color: var(--blu); }
+
+/* Fase 0: consenso alle regole di ingaggio */
+.consenso { display: flex; gap: var(--s3); align-items: flex-start; margin-top: var(--s4); padding: var(--s4) var(--s5); border: 1px solid var(--red); background: rgba(255, 75, 58, 0.05); font-size: 13px; cursor: pointer; }
+.consenso.ok { border-color: var(--acc); background: rgba(212, 255, 58, 0.04); }
+body[data-tema="multi"] .consenso.ok { background: rgba(62, 240, 224, 0.04); }
+.consenso input { appearance: none; flex: none; width: 20px; height: 20px; margin: 2px 0 0; border: 1px solid var(--acc); background: var(--bg); display: grid; place-items: center; cursor: pointer; }
+.consenso input::after { content: ""; width: 10px; height: 10px; background: var(--acc); transform: scale(0); }
+.consenso input:checked::after { transform: scale(1); }
+.consenso input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
 .passi-missione { display: grid; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s3); border-top: 1px dotted var(--linea-forte); font-size: 12px; }
 .passi-missione > span { display: grid; gap: 2px; }
 .passi-missione strong { color: var(--acc); }

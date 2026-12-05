@@ -42,6 +42,8 @@ Le organizzazioni condividono gli indicatori di compromissione (hash di malware,
 
 *Nello scenario.* Condividere e importare indicatori (hash, domini) delle campagne note per riconoscerle subito.
 
+*NIST CSF 2.0.* DE.AE Analisi degli eventi avversi (Detect)
+
 ### Prevention (CSIRT)
 
 **Vulnerability management** — *OpenVAS*
@@ -50,6 +52,8 @@ Le organizzazioni condividono gli indicatori di compromissione (hash di malware,
 
 *Nello scenario.* Se il browser è aggiornato, il payload preparato non ha più un bersaglio.
 
+*NIST CSF 2.0.* ID.RA Valutazione del rischio (Identify)
+
 ### Response (Support Unit)
 
 **Aggiornamento firme** — *Wazuh, Suricata*
@@ -57,3 +61,5 @@ Le organizzazioni condividono gli indicatori di compromissione (hash di malware,
 Gli indicatori ricevuti diventano nuove regole per IDS e SIEM, così il prossimo tentativo viene riconosciuto in automatico. È il modo in cui la difesa impara dalle informazioni raccolte.
 
 *Nello scenario.* Caricare le nuove firme e gli IoC ricevuti nei sistemi di rilevamento.
+
+*NIST CSF 2.0.* ID.IM Miglioramento (Identify)
