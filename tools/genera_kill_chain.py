@@ -1,27 +1,86 @@
-"""Genera le pagine docs/kill-chain/ a partire da game/data/killchain.json.
+"""Genera le pagine docs/kill-chain/ a partire dai dati del gioco.
 
-Gioco e documentazione leggono lo stesso file: così non possono divergere.
+Gioco e documentazione leggono gli stessi file (game/data/killchain.json, regole.json e
+glossario.json): così non possono divergere. Lo script si ferma con un errore se una
+tecnica, un pattern o una difesa usati nel gioco non hanno la loro descrizione.
 Uso: python tools/genera_kill_chain.py
 """
 import json
+import sys
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
-DATI = RADICE / "game" / "data" / "killchain.json"
+DATI = RADICE / "game" / "data"
 USCITA = RADICE / "docs" / "kill-chain"
+UNITA = ("detection", "prevention", "response")
 
 
-def link_tecnica(t):
-    return f"[{t['id']}](https://attack.mitre.org/techniques/{t['id'].replace('.', '/')}/) {t['nome']}"
+def carica(nome):
+    return json.loads((DATI / nome).read_text(encoding="utf-8"))
 
 
-def link_pattern(p):
-    numero = p["id"].split("-")[1]
-    return f"[{p['id']}](https://capec.mitre.org/data/definitions/{numero}.html) {p['nome']}"
+def url_tecnica(tid):
+    return f"https://attack.mitre.org/techniques/{tid.replace('.', '/')}/"
 
 
-def pagina_fase(fase, dati):
-    aziende, unita = dati["aziende"], dati["unita"]
+def url_pattern(pid):
+    return f"https://capec.mitre.org/data/definitions/{pid.split('-')[1]}.html"
+
+
+def scheda_tecnica(tid, glossario, livello="###"):
+    t = glossario["tecniche"][tid]
+    return [
+        f"{livello} [{tid}]({url_tecnica(tid)}) {t['nome']}",
+        "",
+        f"*{t['nome_it']}* · Tattica ATT&CK: {t['tattica']}",
+        "",
+        t["descrizione"],
+        "",
+    ]
+
+
+def scheda_pattern(pid, glossario, livello="###"):
+    p = glossario["pattern"][pid]
+    return [
+        f"{livello} [{pid}]({url_pattern(pid)}) {p['nome']}",
+        "",
+        f"*{p['nome_it']}* · Pattern CAPEC" if p["nome_it"] != p["nome"] else "Pattern CAPEC",
+        "",
+        p["descrizione"],
+        "",
+    ]
+
+
+def scheda_controllo(c):
+    return [
+        f"**{c['nome']}** — *{c['strumento']}*",
+        "",
+        c["descrizione"],
+        "",
+        f"*Nello scenario.* {c['dettaglio']}",
+        "",
+    ]
+
+
+def verifica(kc, regole, glossario):
+    """Elenca gli identificativi usati nel gioco che non hanno una descrizione."""
+    mancanti = []
+    tecniche = {t["id"] for f in kc["fasi"] for t in f["tecniche"]}
+    tecniche |= {tid for f in kc["fasi"] for v in f.get("varianti", []) for tid in v["tecniche"]}
+    tecniche |= {p["id"] for m in regole["missioni"] for p in m["passi"]}
+    tecniche.add(regole["cancella_tracce"]["tecnica"]["id"])
+    mancanti += [f"tecnica {t}" for t in sorted(tecniche) if t not in glossario["tecniche"]]
+    pattern = {p["id"] for f in kc["fasi"] for p in f["pattern"]}
+    mancanti += [f"pattern {p}" for p in sorted(pattern) if p not in glossario["pattern"]]
+    for f in kc["fasi"]:
+        for u in UNITA:
+            mancanti += [f"difesa {c['nome']}" for c in f["controlli"][u] if not c.get("descrizione")]
+    mancanti += [f"unità {u}" for u in UNITA if not kc["unita"][u].get("descrizione")]
+    return mancanti
+
+
+def pagina_fase(fase, kc, glossario):
+    aziende, unita = kc["aziende"], kc["unita"]
     righe = [
         f"# {fase['numero']}. {fase['nome']}",
         "",
@@ -33,51 +92,56 @@ def pagina_fase(fase, dati):
         "",
         fase["evento"]["descrizione"],
         "",
-        "## Pattern di attacco e tecniche",
+        "## Pattern di attacco",
         "",
-        "| Tipo | Riferimento |",
-        "|------|-------------|",
     ]
     if fase["pattern"]:
-        righe += [f"| Pattern CAPEC | {link_pattern(p)} |" for p in fase["pattern"]]
+        for p in fase["pattern"]:
+            righe += scheda_pattern(p["id"], glossario)
     else:
-        righe.append("| Pattern CAPEC | Nessun pattern specifico: la fase descrive un canale, non lo sfruttamento di una debolezza |")
-    righe += [f"| Tecnica ATT&CK | {link_tecnica(t)} |" for t in fase["tecniche"]]
-    righe += ["", f"**Strumenti usati in laboratorio:** {', '.join(fase['strumenti'])}.", ""]
+        righe += ["Nessun pattern CAPEC specifico: la fase descrive un canale di comunicazione, "
+                  "non lo sfruttamento di una debolezza.", ""]
+    righe += ["## Tecniche ATT&CK", ""]
+    for t in fase["tecniche"]:
+        righe += scheda_tecnica(t["id"], glossario)
+    righe += [f"**Strumenti usati in laboratorio:** {', '.join(fase['strumenti'])}.", ""]
     if fase.get("varianti"):
         righe += ["## Varianti giocabili", "", "| Obiettivo | Azienda | Tecniche |", "|-----------|---------|----------|"]
-        righe += [f"| {v['nome']} | {aziende[v['azienda']]} | {', '.join(v['tecniche'])} |" for v in fase["varianti"]]
-        righe.append("")
+        for v in fase["varianti"]:
+            nomi = ", ".join(f"{tid} {glossario['tecniche'][tid]['nome_it']}" for tid in v["tecniche"])
+            righe.append(f"| {v['nome']} | {aziende[v['azienda']]} | {nomi} |")
+        righe += ["", "Le descrizioni di queste tecniche sono nelle [schede di attacchi e difese](glossario.md).", ""]
     righe += ["## Come si spezza la catena in questa fase", ""]
-    for chiave in ("detection", "prevention", "response"):
+    for chiave in UNITA:
         u = unita[chiave]
         righe += [f"### {u['nome']} ({u['sigla']})", ""]
         for c in fase["controlli"][chiave]:
-            righe += [f"**{c['nome']}** — *{c['strumento']}*. {c['dettaglio']}", ""]
+            righe += scheda_controllo(c)
     return "\n".join(righe)
 
 
-def pagina_indice(dati):
+def pagina_indice(kc):
     righe = [
         "# Mappatura della Kill Chain",
         "",
         "Ogni fase della Cyber Kill Chain di Lockheed Martin è collegata a un pattern di attacco CAPEC,",
         "alle tecniche MITRE ATT&CK osservabili e a un controllo per ciascuna unità difensiva.",
         "Il perché di questa scelta è spiegato in [Teoria › Cyber Kill Chain](../teoria/kill-chain.md).",
+        "Ogni attacco e ogni difesa ha una descrizione di due righe nelle",
+        "[schede di attacchi e difese](glossario.md).",
         "",
         "```mermaid",
         "flowchart LR",
     ]
-    nodi = [f"  F{f['numero']}[\"{f['numero']}. {f['nome']}\"]" for f in dati["fasi"]]
-    righe += nodi
-    righe.append("  " + " --> ".join(f"F{f['numero']}" for f in dati["fasi"]))
+    righe += [f"  F{f['numero']}[\"{f['numero']}. {f['nome']}\"]" for f in kc["fasi"]]
+    righe.append("  " + " --> ".join(f"F{f['numero']}" for f in kc["fasi"]))
     righe += [
         "```",
         "",
         "| # | Fase | Pattern CAPEC | Tecniche ATT&CK | Detection (SOC) | Prevention (CSIRT) | Response (Support Unit) |",
         "|---|------|---------------|-----------------|-----------------|--------------------|-------------------------|",
     ]
-    for f in dati["fasi"]:
+    for f in kc["fasi"]:
         pattern = ", ".join(p["id"] for p in f["pattern"]) or "—"
         tecniche = ", ".join(t["id"] for t in f["tecniche"])
         c = f["controlli"]
@@ -85,18 +149,86 @@ def pagina_indice(dati):
             f"| {f['numero']} | [{f['nome']}]({f['numero']}-{f['id']}.md) | {pattern} | {tecniche} | "
             f"{c['detection'][0]['nome']} | {c['prevention'][0]['nome']} | {c['response'][0]['nome']} |"
         )
-    righe += ["", "Fonti: " + " · ".join(f"[{s['nome']}]({s['url']})" for s in dati["meta"]["fonti"])
-              + f" (consultate il {dati['meta']['consultato']}).", ""]
+    righe += ["", "Fonti: " + " · ".join(f"[{s['nome']}]({s['url']})" for s in kc["meta"]["fonti"])
+              + f" (consultate il {kc['meta']['consultato']}).", ""]
+    return "\n".join(righe)
+
+
+def pagina_glossario(kc, regole, glossario):
+    fasi = kc["fasi"]
+    # Dove compare ogni tecnica nel gioco
+    dove = {}
+    for f in fasi:
+        for t in f["tecniche"]:
+            dove.setdefault(t["id"], []).append(f"fase {f['numero']} · {f['nome']}")
+        for v in f.get("varianti", []):
+            for tid in v["tecniche"]:
+                dove.setdefault(tid, []).append(f"variante «{v['nome']}»")
+    for m in regole["missioni"]:
+        for p in m["passi"]:
+            voce = f"missione «{m['nome']}»"
+            if voce not in dove.setdefault(p["id"], []):
+                dove[p["id"]].append(voce)
+    cancella = regole["cancella_tracce"]["tecnica"]["id"]
+    dove.setdefault(cancella, []).append("azione speciale «Cancella le tracce»")
+
+    righe = [
+        "# Schede di attacchi e difese",
+        "",
+        "Una scheda per ogni tipo di attacco e per ogni difesa che compare nel gioco, in due righe:",
+        "cosa fa e perché conta. Le stesse descrizioni appaiono sulle carte del gioco, così chi gioca",
+        "e chi legge la documentazione usa le stesse parole.",
+        "",
+        "!!! info \"Da dove vengono i dati\"",
+        f"    Tattiche e nomi delle tecniche sono presi dai dati STIX di MITRE ATT&CK (consultati il {glossario['meta']['consultato']}).",
+        "    Nelle versioni più recenti la tattica TA0005 *Defense Evasion* si chiama **Stealth** ed è affiancata",
+        "    dalla nuova tattica *Defense Impairment* (TA0112): per questo T1070 e T1078 riportano «Stealth».",
+        "",
+        "## Tecniche di attacco (MITRE ATT&CK)",
+        "",
+    ]
+    for tid in glossario["tecniche"]:
+        righe += scheda_tecnica(tid, glossario)
+        if tid in dove:
+            righe += [f"Nel gioco: {', '.join(dove[tid])}.", ""]
+    righe += ["## Pattern di attacco (CAPEC)", ""]
+    for pid in glossario["pattern"]:
+        righe += scheda_pattern(pid, glossario)
+        usate = [f"fase {f['numero']}" for f in fasi if any(p["id"] == pid for p in f["pattern"])]
+        righe += [f"Nel gioco: {', '.join(usate)}.", ""]
+    righe += ["## Mosse speciali del Red", ""]
+    t = glossario["tecniche"][cancella]
+    righe += [
+        f"### Cancella le tracce ({cancella})",
+        "",
+        f"{t['descrizione']} Nel gioco toglie al Blue l'ultima allerta confermata non ancora gestita;",
+        f"si può usare {regole['cancella_tracce']['usi']} volte per partita.",
+        "",
+    ]
+    for chiave, azione in glossario["azioni_red"].items():
+        righe += [f"### {azione['nome']}", "", azione["descrizione"], ""]
+    righe += ["## Difese (Blue Team)", ""]
+    for chiave in UNITA:
+        u = kc["unita"][chiave]
+        righe += [f"### {u['nome']} · {u['sigla']}", "", u["descrizione"], ""]
+        for f in fasi:
+            for c in f["controlli"][chiave]:
+                righe += [f"#### Fase {f['numero']} · {c['nome']}", "", f"*{c['strumento']}*", "",
+                          c["descrizione"], "", f"*Nello scenario.* {c['dettaglio']}", ""]
     return "\n".join(righe)
 
 
 def main():
-    dati = json.loads(DATI.read_text(encoding="utf-8"))
+    kc, regole, glossario = carica("killchain.json"), carica("regole.json"), carica("glossario.json")
+    mancanti = verifica(kc, regole, glossario)
+    if mancanti:
+        sys.exit("Descrizioni mancanti: " + ", ".join(mancanti))
     USCITA.mkdir(parents=True, exist_ok=True)
-    (USCITA / "index.md").write_text(pagina_indice(dati), encoding="utf-8")
-    for fase in dati["fasi"]:
-        (USCITA / f"{fase['numero']}-{fase['id']}.md").write_text(pagina_fase(fase, dati), encoding="utf-8")
-    print(f"Generate {len(dati['fasi']) + 1} pagine in {USCITA}")
+    (USCITA / "index.md").write_text(pagina_indice(kc), encoding="utf-8")
+    (USCITA / "glossario.md").write_text(pagina_glossario(kc, regole, glossario), encoding="utf-8")
+    for fase in kc["fasi"]:
+        (USCITA / f"{fase['numero']}-{fase['id']}.md").write_text(pagina_fase(fase, kc, glossario), encoding="utf-8")
+    print(f"Generate {len(kc['fasi']) + 2} pagine in {USCITA}")
 
 
 if __name__ == "__main__":

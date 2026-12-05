@@ -8,15 +8,39 @@
 
 Il Red raccoglie gli indirizzi e-mail del personale dal sito pubblico e scansiona il portale e-learning, scoprendo che il portale invita a usare un browser datato e che GestioPro è il fornitore del gestionale.
 
-## Pattern di attacco e tecniche
+## Pattern di attacco
 
-| Tipo | Riferimento |
-|------|-------------|
-| Pattern CAPEC | [CAPEC-169](https://capec.mitre.org/data/definitions/169.html) Footprinting |
-| Pattern CAPEC | [CAPEC-300](https://capec.mitre.org/data/definitions/300.html) Port Scanning |
-| Tecnica ATT&CK | [T1595](https://attack.mitre.org/techniques/T1595/) Active Scanning |
-| Tecnica ATT&CK | [T1589](https://attack.mitre.org/techniques/T1589/) Gather Victim Identity Information |
-| Tecnica ATT&CK | [T1046](https://attack.mitre.org/techniques/T1046/) Network Service Discovery |
+### [CAPEC-169](https://capec.mitre.org/data/definitions/169.html) Footprinting
+
+*Profilazione del bersaglio* · Pattern CAPEC
+
+L'attaccante raccoglie in modo sistematico informazioni su un'organizzazione (reti, sistemi, persone, fornitori) per costruirne un profilo. È la base su cui pianifica tutte le fasi successive.
+
+### [CAPEC-300](https://capec.mitre.org/data/definitions/300.html) Port Scanning
+
+*Scansione delle porte* · Pattern CAPEC
+
+L'attaccante invia richieste alle porte di un host per capire quali sono aperte e quali servizi rispondono. Ogni porta aperta è una possibile via d'ingresso.
+
+## Tecniche ATT&CK
+
+### [T1595](https://attack.mitre.org/techniques/T1595/) Active Scanning
+
+*Scansione attiva* · Tattica ATT&CK: Reconnaissance
+
+L'attaccante interroga direttamente i sistemi della vittima, inviando pacchetti a molti indirizzi e porte, per scoprire quali host sono accesi e cosa espongono. È rapida e precisa, ma produce traffico che un IDS può notare.
+
+### [T1589](https://attack.mitre.org/techniques/T1589/) Gather Victim Identity Information
+
+*Raccolta di informazioni sulle identità* · Tattica ATT&CK: Reconnaissance
+
+L'attaccante raccoglie nomi, ruoli e indirizzi e-mail del personale da fonti pubbliche come siti web, social network e vecchi data breach. Gli servono per scegliere chi colpire e per rendere credibile il phishing.
+
+### [T1046](https://attack.mitre.org/techniques/T1046/) Network Service Discovery
+
+*Scoperta dei servizi di rete* · Tattica ATT&CK: Discovery
+
+L'attaccante elenca i servizi in ascolto sugli host raggiungibili (web, posta, database, accesso remoto) e spesso ne ricava software e versione. Così individua quali servizi potrebbero essere vulnerabili.
 
 **Strumenti usati in laboratorio:** Nmap, theHarvester, recon-ng.
 
@@ -24,12 +48,24 @@ Il Red raccoglie gli indirizzi e-mail del personale dal sito pubblico e scansion
 
 ### Detection (SOC)
 
-**Rilevamento scansioni** — *Suricata*. Regole che segnalano molte connessioni verso porte diverse dalla stessa sorgente.
+**Rilevamento scansioni** — *Suricata*
+
+Un IDS di rete come Suricata confronta il traffico con regole e soglie e segnala chi contatta molte porte o molti host in poco tempo. Trasforma la ricognizione, di solito silenziosa, in un'allerta.
+
+*Nello scenario.* Regole che segnalano molte connessioni verso porte diverse dalla stessa sorgente.
 
 ### Prevention (CSIRT)
 
-**Riduzione della superficie esposta** — *Firewall, inventario dei servizi*. Esporre solo i servizi necessari; non pubblicare elenchi del personale e dei fornitori.
+**Riduzione della superficie esposta** — *Firewall, inventario dei servizi*
+
+Meno servizi e informazioni sono visibili dall'esterno, meno appigli trova l'attaccante. Si chiudono le porte inutili, si tiene un inventario dei servizi e si evita di pubblicare dati sul personale.
+
+*Nello scenario.* Esporre solo i servizi necessari; non pubblicare elenchi del personale e dei fornitori.
 
 ### Response (Support Unit)
 
-**Blocco e watchlist** — *Firewall, Wazuh*. Bloccare l'IP sorgente e metterlo sotto osservazione per le fasi successive.
+**Blocco e watchlist** — *Firewall, Wazuh*
+
+L'indirizzo che ha eseguito la scansione viene bloccato sul firewall e inserito in una lista di osservazione. Se ricompare nelle fasi successive, il SOC lo riconosce subito.
+
+*Nello scenario.* Bloccare l'IP sorgente e metterlo sotto osservazione per le fasi successive.

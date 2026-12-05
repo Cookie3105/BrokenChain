@@ -3,6 +3,8 @@
 Ogni fase della Cyber Kill Chain di Lockheed Martin è collegata a un pattern di attacco CAPEC,
 alle tecniche MITRE ATT&CK osservabili e a un controllo per ciascuna unità difensiva.
 Il perché di questa scelta è spiegato in [Teoria › Cyber Kill Chain](../teoria/kill-chain.md).
+Ogni attacco e ogni difesa ha una descrizione di due righe nelle
+[schede di attacchi e difese](glossario.md).
 
 ```mermaid
 flowchart LR

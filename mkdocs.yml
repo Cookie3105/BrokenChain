@@ -68,6 +68,7 @@ nav:
       - 5. Installazione: kill-chain/5-installazione.md
       - 6. Comando e controllo: kill-chain/6-comando-controllo.md
       - 7. Azioni sull'obiettivo: kill-chain/7-azioni-obiettivo.md
+      - Schede di attacchi e difese: kill-chain/glossario.md
   - Difesa:
       - SOC, CSIRT e Support Unit: difesa/index.md
   - Laboratorio:

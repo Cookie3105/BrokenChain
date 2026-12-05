@@ -1,0 +1,194 @@
+{
+  "meta": {
+    "descrizione": "Schede descrittive di tecniche ATT&CK e pattern CAPEC usati in BrokenChain. Le tattiche sono quelle dei dati STIX attuali di MITRE ATT&CK (Enterprise e ICS).",
+    "consultato": "2026-12-05"
+  },
+  "tecniche": {
+    "T1595": {
+      "nome": "Active Scanning",
+      "nome_it": "Scansione attiva",
+      "tattica": "Reconnaissance",
+      "descrizione": "L'attaccante interroga direttamente i sistemi della vittima, inviando pacchetti a molti indirizzi e porte, per scoprire quali host sono accesi e cosa espongono. È rapida e precisa, ma produce traffico che un IDS può notare."
+    },
+    "T1589": {
+      "nome": "Gather Victim Identity Information",
+      "nome_it": "Raccolta di informazioni sulle identità",
+      "tattica": "Reconnaissance",
+      "descrizione": "L'attaccante raccoglie nomi, ruoli e indirizzi e-mail del personale da fonti pubbliche come siti web, social network e vecchi data breach. Gli servono per scegliere chi colpire e per rendere credibile il phishing."
+    },
+    "T1046": {
+      "nome": "Network Service Discovery",
+      "nome_it": "Scoperta dei servizi di rete",
+      "tattica": "Discovery",
+      "descrizione": "L'attaccante elenca i servizi in ascolto sugli host raggiungibili (web, posta, database, accesso remoto) e spesso ne ricava software e versione. Così individua quali servizi potrebbero essere vulnerabili."
+    },
+    "T1587.001": {
+      "nome": "Develop Capabilities: Malware",
+      "nome_it": "Sviluppo di malware",
+      "tattica": "Resource Development",
+      "descrizione": "L'attaccante scrive o adatta il codice malevolo (payload, dropper, backdoor) su misura per la vittima. Un malware nuovo non ha firme note e sfugge più facilmente agli antivirus."
+    },
+    "T1588": {
+      "nome": "Obtain Capabilities",
+      "nome_it": "Acquisizione di strumenti",
+      "tattica": "Resource Development",
+      "descrizione": "Invece di sviluppare tutto da sé, l'attaccante si procura strumenti già pronti: exploit pubblici, malware acquistati, framework come Metasploit. Riduce tempi e costi della preparazione."
+    },
+    "T1566.002": {
+      "nome": "Phishing: Spearphishing Link",
+      "nome_it": "Spear phishing con link",
+      "tattica": "Initial Access",
+      "descrizione": "Un'e-mail scritta per una persona precisa la convince a cliccare un link verso una pagina controllata dall'attaccante. Non avendo allegati, supera più facilmente i filtri antivirus della posta."
+    },
+    "T1189": {
+      "nome": "Drive-by Compromise",
+      "nome_it": "Compromissione drive-by",
+      "tattica": "Initial Access",
+      "descrizione": "La vittima viene compromessa solo visitando una pagina web che contiene codice malevolo, senza scaricare nulla di proposito. Di solito il codice sfrutta una vulnerabilità del browser o di un suo componente."
+    },
+    "T1203": {
+      "nome": "Exploitation for Client Execution",
+      "nome_it": "Sfruttamento di un programma dell'utente",
+      "tattica": "Execution",
+      "descrizione": "L'attaccante sfrutta una vulnerabilità di un programma usato dalla vittima (browser, lettore PDF, suite d'ufficio) per far eseguire il proprio codice. È il passaggio da «la vittima ha aperto il link» a «l'attaccante controlla il PC»."
+    },
+    "T1059": {
+      "nome": "Command and Scripting Interpreter",
+      "nome_it": "Interprete di comandi e script",
+      "tattica": "Execution",
+      "descrizione": "L'attaccante usa interpreti già presenti nel sistema, come PowerShell, cmd o bash, per lanciare comandi e script. Sono strumenti legittimi, quindi l'attività si confonde con quella degli amministratori."
+    },
+    "T1053.005": {
+      "nome": "Scheduled Task/Job: Scheduled Task",
+      "nome_it": "Attività pianificata",
+      "tattica": "Execution, Persistence, Privilege Escalation",
+      "descrizione": "L'attaccante crea un'attività pianificata di Windows che riavvia il suo programma all'accensione o a intervalli regolari. Così mantiene l'accesso anche dopo un riavvio o un cambio di utente."
+    },
+    "T1078": {
+      "nome": "Valid Accounts",
+      "nome_it": "Account validi",
+      "tattica": "Initial Access, Persistence, Privilege Escalation, Stealth",
+      "descrizione": "L'attaccante entra con credenziali vere rubate a un dipendente o a un fornitore. Per i sistemi è un accesso legittimo, quindi è difficile distinguerlo dal lavoro normale."
+    },
+    "T1071.001": {
+      "nome": "Application Layer Protocol: Web Protocols",
+      "nome_it": "Comunicazione su protocolli web",
+      "tattica": "Command and Control",
+      "descrizione": "Il malware riceve ordini e invia risposte al server dell'attaccante tramite HTTP o HTTPS, come la normale navigazione. Il canale di comando si nasconde così nel traffico web di tutti i giorni."
+    },
+    "T1199": {
+      "nome": "Trusted Relationship",
+      "nome_it": "Relazione di fiducia",
+      "tattica": "Initial Access",
+      "descrizione": "L'attaccante usa l'accesso che un fornitore o un partner ha già verso la vittima, come una VPN o un account di assistenza. Entra dalla porta di servizio invece di forzare quella principale."
+    },
+    "T1190": {
+      "nome": "Exploit Public-Facing Application",
+      "nome_it": "Sfruttamento di un'applicazione esposta",
+      "tattica": "Initial Access",
+      "descrizione": "L'attaccante sfrutta una vulnerabilità di un'applicazione raggiungibile da Internet, come un portale o un gestionale web, per entrare nel sistema. Nello scenario è un bypass di autenticazione noto e mai corretto."
+    },
+    "T1195.002": {
+      "nome": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "nome_it": "Compromissione della supply chain del software",
+      "tattica": "Initial Access",
+      "descrizione": "L'attaccante modifica un software prima che arrivi ai clienti, per esempio inserendo codice in un aggiornamento ufficiale. I clienti installano il malware fidandosi del fornitore, come nel caso SolarWinds."
+    },
+    "T0831": {
+      "nome": "Manipulation of Control",
+      "nome_it": "Manipolazione del controllo",
+      "tattica": "Impact (ICS)",
+      "descrizione": "L'attaccante invia comandi o valori non autorizzati ai controllori industriali e cambia il comportamento fisico dell'impianto, per esempio una valvola o una temperatura. Le conseguenze possono toccare la sicurezza delle persone."
+    },
+    "T0826": {
+      "nome": "Loss of Availability",
+      "nome_it": "Perdita di disponibilità",
+      "tattica": "Impact (ICS)",
+      "descrizione": "L'attacco ferma o rende inutilizzabile il processo industriale e costringe a interrompere la produzione. Anche senza danni fisici, un impianto fermo costa moltissimo."
+    },
+    "T1005": {
+      "nome": "Data from Local System",
+      "nome_it": "Dati dal sistema locale",
+      "tattica": "Collection",
+      "descrizione": "L'attaccante cerca e raccoglie file e database presenti sui sistemi compromessi, come anagrafiche clienti e documenti contabili. È la preparazione al furto vero e proprio."
+    },
+    "T1041": {
+      "nome": "Exfiltration Over C2 Channel",
+      "nome_it": "Esfiltrazione sul canale di comando",
+      "tattica": "Exfiltration",
+      "descrizione": "I dati rubati escono dalla rete attraverso lo stesso canale usato per comandare il malware. Non serve aprire nuove connessioni, quindi il furto si mescola al traffico già presente."
+    },
+    "T1490": {
+      "nome": "Inhibit System Recovery",
+      "nome_it": "Blocco del ripristino",
+      "tattica": "Impact",
+      "descrizione": "Prima di colpire, l'attaccante cancella o rende inutilizzabili backup, copie shadow e punti di ripristino. Così la vittima non può recuperare i dati da sola ed è spinta a pagare."
+    },
+    "T1486": {
+      "nome": "Data Encrypted for Impact",
+      "nome_it": "Cifratura dei dati",
+      "tattica": "Impact",
+      "descrizione": "È il cuore del ransomware: i file vengono cifrati, la chiave resta all'attaccante e viene chiesto un riscatto. Senza backup puliti e separati dalla rete, i dati sono persi."
+    },
+    "T1496": {
+      "nome": "Resource Hijacking",
+      "nome_it": "Dirottamento delle risorse",
+      "tattica": "Impact",
+      "descrizione": "L'attaccante usa di nascosto CPU, memoria o banda della vittima per i propri scopi, di solito per minare criptovaluta. Non ruba dati, ma rallenta i sistemi e fa salire i costi."
+    },
+    "T1070": {
+      "nome": "Indicator Removal",
+      "nome_it": "Rimozione delle tracce",
+      "tattica": "Stealth",
+      "descrizione": "L'attaccante cancella o altera log, file temporanei e altre tracce lasciate dalle sue azioni. Rende più difficile per il SOC accorgersi dell'intrusione e ricostruire l'accaduto."
+    }
+  },
+  "pattern": {
+    "CAPEC-169": {
+      "nome": "Footprinting",
+      "nome_it": "Profilazione del bersaglio",
+      "descrizione": "L'attaccante raccoglie in modo sistematico informazioni su un'organizzazione (reti, sistemi, persone, fornitori) per costruirne un profilo. È la base su cui pianifica tutte le fasi successive."
+    },
+    "CAPEC-300": {
+      "nome": "Port Scanning",
+      "nome_it": "Scansione delle porte",
+      "descrizione": "L'attaccante invia richieste alle porte di un host per capire quali sono aperte e quali servizi rispondono. Ogni porta aperta è una possibile via d'ingresso."
+    },
+    "CAPEC-542": {
+      "nome": "Targeted Malware",
+      "nome_it": "Malware mirato",
+      "descrizione": "Malware costruito per una vittima specifica, sfruttando ciò che si è scoperto nella ricognizione (software, versioni, abitudini). Proprio perché è unico, è difficile da riconoscere con le firme."
+    },
+    "CAPEC-98": {
+      "nome": "Phishing",
+      "nome_it": "Phishing",
+      "descrizione": "L'attaccante si finge una fonte affidabile (banca, collega, servizio interno) per indurre la vittima a cliccare un link, aprire un allegato o consegnare credenziali. Colpisce le persone prima della tecnologia."
+    },
+    "CAPEC-163": {
+      "nome": "Spear Phishing",
+      "nome_it": "Spear phishing",
+      "descrizione": "Variante mirata del phishing: il messaggio è personalizzato con nome, ruolo e contesto reale della vittima. È molto più credibile di un'e-mail di massa e quindi più efficace."
+    },
+    "CAPEC-560": {
+      "nome": "Use of Known Domain Credentials",
+      "nome_it": "Uso di credenziali note",
+      "descrizione": "L'attaccante usa credenziali valide ottenute in precedenza per autenticarsi come un utente legittimo. Non deve forzare nulla: entra con le chiavi di qualcun altro."
+    },
+    "CAPEC-115": {
+      "nome": "Authentication Bypass",
+      "nome_it": "Aggiramento dell'autenticazione",
+      "descrizione": "L'attaccante raggiunge funzioni protette senza superare davvero il login, sfruttando un difetto nella logica o nell'implementazione dell'autenticazione. Nello scenario è la falla mai corretta del gestionale di GestioPro."
+    },
+    "CAPEC-186": {
+      "nome": "Malicious Software Update",
+      "nome_it": "Aggiornamento software malevolo",
+      "descrizione": "L'attaccante fa arrivare codice malevolo attraverso il meccanismo di aggiornamento di un software legittimo. La vittima lo installa perché si fida del fornitore e del suo canale di distribuzione."
+    }
+  },
+  "azioni_red": {
+    "attendi": {
+      "nome": "Resta fermo",
+      "descrizione": "Il Red non agisce per un turno: non avanza lungo la catena ma non fa rumore. Serve ad aspettare che scada un controllo del CSIRT o che la Support Unit si sia già mossa."
+    }
+  }
+}
