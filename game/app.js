@@ -584,6 +584,7 @@ function cartaTecnica(t, { disabilitata = false, finta = false } = {}) {
       <span class="tec-rumore"><span class="etichetta">Rumore</span>${segmenti(t.rumore, 3, "rosso")}</span>
       ${t.testo ? `<span class="tec-scenario">Nello scenario: ${esc(t.testo)}.</span>` : ""}
       <span class="scheda-testo tec-desc">${esc(s.descrizione)}</span>
+      ${(s.cve || []).map((c) => `<span class="tec-scenario" title="${esc(c.nota)}">Vulnerabilità reale: ${esc(c.id)} · CVSS ${c.cvss.toFixed(1)}</span>`).join("")}
     ${finta ? "</div>" : "</button>"}`;
 }
 
@@ -744,7 +745,22 @@ function renderFine(v) {
         <button class="btn btn-piano" data-az="menu">Menu</button>
       </div>
     </section>
+    ${v.missione?.azienda === "petronova" ? impiantoHtml(vinceRed) : ""}
     <section class="blocco">${sezione("01", "Report cronologico")}<div class="hud report">${markdownInHtml(v.report)}</div></section>`;
+}
+
+// Il "momento forte" della missione sull'impianto: il dato diventa un valore fisico.
+// Valori simulati (bar) di una colonna di distillazione fittizia.
+function impiantoHtml(manipolato) {
+  const limite = 12, valore = manipolato ? 18.4 : 9.6;
+  return `<section class="blocco">${sezione("00", "Impianto PetroNova · colonna di distillazione")}
+    <div class="hud" style="padding:16px">
+      <p><span class="etichetta">Pressione</span> <strong>${valore.toFixed(1).replace(".", ",")} bar</strong> · limite di sicurezza ${limite} bar</p>
+      <p>${segmenti(Math.round(valore), 20, manipolato ? "rosso" : "")}</p>
+      <p class="tenue" style="max-width:60ch">${manipolato
+        ? "Il controllore manipolato (ICS T0831) ha chiuso la valvola di sfogo e la pressione ha superato il limite. Il sistema di sicurezza dell'impianto ferma la colonna: è una perdita di disponibilità (T0826), e senza quel sistema il danno toccherebbe persone e ambiente."
+        : "La catena è stata spezzata prima dell'impianto: il controllore non è stato raggiunto e la pressione resta nei limiti."}</p>
+    </div></section>`;
 }
 
 // ---------- Tutorial ----------

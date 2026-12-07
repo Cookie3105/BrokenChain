@@ -23,10 +23,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install mkdocs-material
-      - name: Controlla che le pagine della Kill Chain siano aggiornate
+      - name: Controlla che le pagine generate siano aggiornate
         run: |
           python tools/genera_kill_chain.py
-          git diff --exit-code docs/kill-chain/
+          git diff --exit-code docs/kill-chain/ docs/report/
       - run: mkdocs build --strict
       - name: Copia il gioco nel sito
         run: |
