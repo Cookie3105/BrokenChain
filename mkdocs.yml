@@ -75,6 +75,8 @@ nav:
       - SOC, CSIRT e Support Unit: difesa/index.md
   - Laboratorio:
       - Fase 0 e regole di ingaggio: laboratorio/index.md
+      - Progetto del laboratorio: laboratorio/progetto.md
+      - Rete segmentata: laboratorio/rete.md
   - Regole:
       - Regolamento e multiplayer: gioco/index.md
   - Report:
