@@ -50,7 +50,14 @@
       "nome": "Exploitation for Client Execution",
       "nome_it": "Sfruttamento di un programma dell'utente",
       "tattica": "Execution",
-      "descrizione": "L'attaccante sfrutta una vulnerabilità di un programma usato dalla vittima (browser, lettore PDF, suite d'ufficio) per far eseguire il proprio codice. È il passaggio da «la vittima ha aperto il link» a «l'attaccante controlla il PC»."
+      "descrizione": "L'attaccante sfrutta una vulnerabilità di un programma usato dalla vittima (browser, lettore PDF, suite d'ufficio) per far eseguire il proprio codice. È il passaggio da «la vittima ha aperto il link» a «l'attaccante controlla il PC».",
+      "cve": [
+        {
+          "id": "CVE-2021-21220",
+          "cvss": 8.8,
+          "nota": "V8 di Google Chrome prima della 89.0.4389.128: una pagina HTML costruita ad arte corrompe la memoria. È nel catalogo CISA KEV ed esiste un modulo Metasploit per riprodurla in laboratorio."
+        }
+      ]
     },
     "T1059": {
       "nome": "Command and Scripting Interpreter",
@@ -86,7 +93,14 @@
       "nome": "Exploit Public-Facing Application",
       "nome_it": "Sfruttamento di un'applicazione esposta",
       "tattica": "Initial Access",
-      "descrizione": "L'attaccante sfrutta una vulnerabilità di un'applicazione raggiungibile da Internet, come un portale o un gestionale web, per entrare nel sistema. Nello scenario è un bypass di autenticazione noto e mai corretto."
+      "descrizione": "L'attaccante sfrutta una vulnerabilità di un'applicazione raggiungibile da Internet, come un portale o un gestionale web, per entrare nel sistema. Nello scenario è un bypass di autenticazione noto e mai corretto.",
+      "cve": [
+        {
+          "id": "CVE-2020-6287",
+          "cvss": 10.0,
+          "nota": "«RECON», SAP NetWeaver AS Java: la procedura guidata LM Configuration Wizard non chiede l'autenticazione e permette di creare un amministratore. È il parallelo reale della falla del gestionale di GestioPro."
+        }
+      ]
     },
     "T1195.002": {
       "nome": "Supply Chain Compromise: Compromise Software Supply Chain",

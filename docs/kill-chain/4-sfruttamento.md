@@ -24,6 +24,8 @@ L'attaccante si finge una fonte affidabile (banca, collega, servizio interno) pe
 
 L'attaccante sfrutta una vulnerabilità di un programma usato dalla vittima (browser, lettore PDF, suite d'ufficio) per far eseguire il proprio codice. È il passaggio da «la vittima ha aperto il link» a «l'attaccante controlla il PC».
 
+**Vulnerabilità reale:** [CVE-2021-21220](https://nvd.nist.gov/vuln/detail/CVE-2021-21220) (CVSS 8.8). V8 di Google Chrome prima della 89.0.4389.128: una pagina HTML costruita ad arte corrompe la memoria. È nel catalogo CISA KEV ed esiste un modulo Metasploit per riprodurla in laboratorio.
+
 ### [T1059](https://attack.mitre.org/techniques/T1059/) Command and Scripting Interpreter
 
 *Interprete di comandi e script* · Tattica ATT&CK: Execution

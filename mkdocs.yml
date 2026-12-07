@@ -70,6 +70,7 @@ nav:
       - 6. Comando e controllo: kill-chain/6-comando-controllo.md
       - 7. Azioni sull'obiettivo: kill-chain/7-azioni-obiettivo.md
       - Schede di attacchi e difese: kill-chain/glossario.md
+      - Matrice di tracciabilità: kill-chain/tracciabilita.md
   - Difesa:
       - SOC, CSIRT e Support Unit: difesa/index.md
   - Laboratorio:

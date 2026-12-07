@@ -36,6 +36,8 @@ L'attaccante usa l'accesso che un fornitore o un partner ha già verso la vittim
 
 L'attaccante sfrutta una vulnerabilità di un'applicazione raggiungibile da Internet, come un portale o un gestionale web, per entrare nel sistema. Nello scenario è un bypass di autenticazione noto e mai corretto.
 
+**Vulnerabilità reale:** [CVE-2020-6287](https://nvd.nist.gov/vuln/detail/CVE-2020-6287) (CVSS 10.0). «RECON», SAP NetWeaver AS Java: la procedura guidata LM Configuration Wizard non chiede l'autenticazione e permette di creare un amministratore. È il parallelo reale della falla del gestionale di GestioPro.
+
 ### [T1195.002](https://attack.mitre.org/techniques/T1195/002/) Supply Chain Compromise: Compromise Software Supply Chain
 
 *Compromissione della supply chain del software* · Tattica ATT&CK: Initial Access
