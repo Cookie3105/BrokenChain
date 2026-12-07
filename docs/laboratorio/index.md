@@ -37,5 +37,10 @@ non tocca i sistemi del bersaglio: per questo il SOC non può vederla. Quella **
 vulnerabilità) interroga direttamente i sistemi ed è visibile a un IDS come Suricata. In laboratorio la
 ricognizione attiva si fa solo verso le macchine della rete host-only.
 
+## Guide
+
+- [Progetto del laboratorio](progetto.md): architettura, budget di memoria e i tre vettori d'ingresso.
+- [Rete segmentata](rete.md): segmenti, firewall OPNsense, regole della catena di fiducia e verifica dell'isolamento.
+
 !!! note "In preparazione"
-    Guide di setup per Kali Linux, macchine bersaglio, ConPot e stack Blue (Wazuh, Suricata, Zeek, TheHive, MISP).
+    SOC (Wazuh e Suricata), impianto PetroNova (OpenPLC e HMI), ERP GestioPro e scenario Fin-Edu.

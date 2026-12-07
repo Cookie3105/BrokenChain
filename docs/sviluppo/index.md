@@ -33,3 +33,8 @@
 | 2026-12-07 | CVE reali nelle schede: CVE-2021-21220 (V8 di Chrome) per lo sfruttamento del browser, CVE-2020-6287 (SAP RECON) per il gestionale | L'idea chiedeva che ogni carta fosse tracciabile su NVD; la CVE del browser è nel catalogo CISA KEV e ha un modulo Metasploit, quindi si può riprodurre in laboratorio |
 | 2026-12-07 | Matrice di tracciabilità e report di riferimento generati da `tools/genera_kill_chain.py` | Stessi dati del gioco: matrice e report non possono divergere dalle carte. La CI controlla anche `docs/report/` |
 | 2026-12-07 | Pressione simulata dell'impianto a fine partita nella missione su PetroNova | È il "momento forte" dell'idea: l'attacco esce dallo schermo e tocca un valore fisico. Valori fittizi (limite 12 bar) |
+| 2026-12-07 | Laboratorio su un solo PC Windows (16 GB) con VirtualBox, uno scenario alla volta | È il PC della presentazione; all'esame bastano evidenze registrate e una demo breve |
+| 2026-12-07 | Cinque segmenti con reti interne VirtualBox e firewall OPNsense, SOC su host-only | La segmentazione deve vedersi; le reti interne non toccano il PC, quindi solo il firewall collega le aziende |
+| 2026-12-07 | Docker dentro le VM Linux invece di Docker Desktop | Docker Desktop richiede Hyper-V/WSL2, che rallenta VirtualBox su Windows |
+| 2026-12-07 | Due profili di regole: catena aperta e catena spezzata | La stessa rete mostra prima l'attacco e poi l'effetto delle difese del Blue |
+| 2026-12-07 | Il vettore d'ingresso dipende dalle scoperte della ricognizione; il Blue lo scopre dagli alert | Risposte di Andrea al questionario di progetto (vedi Laboratorio › Progetto) |
